@@ -32,6 +32,11 @@
       tab-size: 4;
       resize: vertical;
     }
+    /* Отключаем лигатуры шрифта JetBrains Mono, чтобы >=, <=, !=, == отображались ровно как в Python */
+    code, pre, textarea, input, .font-mono {
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
     /* Плавная анимация появления экранов */
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(6px); }
@@ -56,7 +61,7 @@
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">
             Станция Питон-9
           </h1>
-          <p class="text-xs text-slate-400 mt-0.5">Python-квест • MVP v0.1</p>
+          <p class="text-xs text-slate-400 mt-0.5">Python-квест • Полная версия v1.0</p>
         </div>
       </button>
 
@@ -122,6 +127,21 @@
           <button onclick="openResetModal()" class="text-xs text-rose-400 hover:text-rose-300 underline underline-offset-4 transition">
             Сбросить прогресс
           </button>
+        </div>
+      </div>
+
+      <!-- Баннер победы (появляется после прохождения финала) -->
+      <div id="victory-banner" class="hidden rounded-2xl bg-gradient-to-r from-emerald-950/80 via-cyan-950/70 to-indigo-950/80 border border-emerald-500/50 p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <h3 class="text-xl font-extrabold text-emerald-300">🏆 Миссия выполнена! Станция «Питон-9» спасена!</h3>
+            <p class="text-sm text-slate-200">
+              Ты прошёл финальное испытание и полностью восстановил бортовой ИИ. Можешь вернуться в любой отсек, чтобы повторить темы или решить задачи с новыми числами.
+            </p>
+          </div>
+          <div class="px-4 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-sm font-bold whitespace-nowrap self-start sm:self-center">
+            Статус: Инженер-разработчик
+          </div>
         </div>
       </div>
 
@@ -338,47 +358,537 @@
       {
         "id": "m2",
         "number": 2,
-        "status": "soon",
+        "status": "ready",
         "icon": "🚦",
         "location": "Центр датчиков",
         "topic": "Условные конструкции (if / elif / else)",
-        "story": "Система тревоги срабатывает хаотично. Настрой логические условия и сравнения. (Будет добавлено на Этапе 3)"
+        "story": "Система тревоги срабатывает хаотично и путает штатный режим с аварией. Настрой логические условия и сравнения, чтобы стабилизировать датчики.",
+        "theory": [
+          {
+            "title": "Операторы сравнения и конструкция if / elif / else",
+            "text": "Условный оператор позволяет программе выбирать ветку выполнения. В Python блоки кода выделяются отступом (4 пробела). Важно не путать присваивание (=) и сравнение на равенство (==).",
+            "code": "temp = 72\n\nif temp >= 90:\n    print(\"Критическая перегрузка!\")\nelif temp >= 60:\n    print(\"Повышенная температура\")\nelse:\n    print(\"Температура в норме\")"
+          },
+          {
+            "title": "Логические операторы: and, or, not",
+            "text": "С помощью and (И), or (ИЛИ) и not (НЕ) можно комбинировать несколько условий в одно:",
+            "code": "oxygen = 85\nis_sealed = True\n\nif oxygen >= 70 and is_sealed:\n    print(\"Шлюз безопасен\")\n\nif oxygen < 30 or not is_sealed:\n    print(\"Тревога!\")"
+          },
+          {
+            "title": "⚠️ Типичная ошибка: неверный порядок веток elif",
+            "isWarning": true,
+            "text": "Python проверяет условия сверху вниз и выполняет ТОЛЬКО ПЕРВУЮ подходящую ветку. Если поставить более широкое условие раньше более строгого, вторая ветка никогда не сработает!",
+            "code": "charge = 95\n# ❌ Ошибка порядка:\nif charge >= 50:      # 95 >= 50 -> True! Дальше Python не пойдёт\n    print(\"Норма\")\nelif charge >= 90:    # Недостижимая ветка!\n    print(\"Полный заряд\")\n\n# ✅ Правильно: сначала проверять >= 90, потом >= 50"
+          }
+        ],
+        "lab": {
+          "description": "Поменяй значения temp, pressure и shield_on, чтобы увидеть, какая ветка if/elif/else сработает.",
+          "defaultCode": "temp = 65\nshield_on = True\n\nif temp > 80 and not shield_on:\n    print(\"АВАРИЯ: перегрев без щита!\")\nelif temp > 60:\n    print(\"ВНИМАНИЕ: включено охлаждение\")\nelse:\n    print(\"ШТАТНО\")",
+          "presets": [
+            {
+              "label": "🔐 Проверка доступа (and/or)",
+              "code": "level = 3\nhas_key = False\nif level >= 5 or has_key:\n    print(\"Доступ разрешён\")\nelse:\n    print(\"Доступ запрещён\")"
+            },
+            {
+              "label": "⚠️ Ловушка порядка elif",
+              "code": "score = 95\n# Поменяй условия местами, чтобы выводилось 'Отлично'\nif score >= 60:\n    print(\"Зачёт\")\nelif score >= 90:\n    print(\"Отлично\")"
+            },
+            {
+              "label": "🔄 Оператор not",
+              "code": "door_locked = False\nif not door_locked:\n    print(\"Дверь открыта!\")"
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "id": "m2_t1",
+            "type": "predict_dynamic",
+            "generator": "m2_conditions",
+            "xp": 20,
+            "title": "Задание 1. Диагностика реактора",
+            "badge": "Предсказание вывода • Динамические числа",
+            "prompt": "Проследи выполнение конструкции if / elif / else для текущих значений датчиков. Какое слово выведет программа?",
+            "hint": "Проверяй условия строго сверху вниз. Как только одно условие окажется True, выполнится его print(), а остальные ветки пропустятся."
+          },
+          {
+            "id": "m2_t2",
+            "type": "bug_hunt",
+            "xp": 25,
+            "title": "Задание 2. Недостижимая ветка",
+            "badge": "Поиск бага • Типичная ошибка",
+            "prompt": "При заряде 95% программа должна выводить «Полный заряд», но почему-то выводит «Норма». Кликни по проблемной строке и укажи причину.",
+            "codeLines": [
+              "charge = 95",
+              "if charge >= 50:",
+              "    status = \"Норма\"",
+              "elif charge >= 90:",
+              "    status = \"Полный заряд\"",
+              "print(status)"
+            ],
+            "bugLineIndex": 1,
+            "options": [
+              { "id": "a", "text": "Неверный порядок условий: 95 >= 50 сразу даёт True, поэтому ветка elif charge >= 90 никогда не выполняется" },
+              { "id": "b", "text": "В Python нельзя использовать elif без обязательного блока else в конце" },
+              { "id": "c", "text": "Оператор >= работает только со строками, а для чисел нужен =>" }
+            ],
+            "correctOption": "a",
+            "explanationCorrect": "Точно! Более узкое условие (charge >= 90) всегда нужно проверять раньше более широкого (charge >= 50).",
+            "explanationWrong": "Подумай, какое условие проверяется первым для числа 95 и почему выполнение до строки elif даже не доходит.",
+            "hint": "Посмотри на строку 2: истинно ли условие charge >= 50, если charge равно 95?"
+          },
+          {
+            "id": "m2_t3",
+            "type": "code_order",
+            "xp": 25,
+            "title": "Задание 3. Аварийный клапан",
+            "badge": "Конструктор кода",
+            "prompt": "Собери корректную проверку уровня кислорода: если oxygen < 30, установить status = \"Тревога\", иначе status = \"Норма\", и вывести status.",
+            "lines": [
+              { "id": "l1", "text": "oxygen = 24" },
+              { "id": "l2", "text": "if oxygen < 30:" },
+              { "id": "l3", "text": "    status = \"Тревога\"" },
+              { "id": "l4", "text": "else:" },
+              { "id": "l5", "text": "    status = \"Норма\"" },
+              { "id": "l6", "text": "print(status)" }
+            ],
+            "initialOrder": ["l2", "l5", "l1", "l6", "l4", "l3"],
+            "correctOrders": [
+              ["l1", "l2", "l3", "l4", "l5", "l6"]
+            ],
+            "explanationCorrect": "Идеально! Переменная создана до проверки, отступы на местах, а вывод выполняется в конце.",
+            "explanationWrong": "Проверь структуру: сначала объявляем oxygen, затем if с его телом, затем else с его телом, и в самом конце print(status).",
+            "hint": "Первой идёт строка oxygen = 24, последней — print(status)."
+          },
+          {
+            "id": "m2_t4",
+            "type": "python_code",
+            "xp": 30,
+            "title": "Задание 4. Допуск в отсек (Терминал)",
+            "badge": "Реальный Python • Автотесты",
+            "prompt": "Допиши условие: переменная access должна стать True, если temp находится в безопасном диапазоне (от -10 до 40 включительно) И щит включён (shield == True). Иначе access = False. Выведи access.",
+            "starterCode": "temp = 18\nshield = True\n\n# Замени условие ниже на правильное:\nif temp > 100:\n    access = True\nelse:\n    access = False\n\nprint(access)",
+            "testScript": "assert 'if' in _user_code_str, 'Используй условную конструкцию if'\nassert isinstance(access, bool), f'access должен быть bool (True/False), а получено {type(access).__name__}'\nassert access is True, 'При temp=18 и shield=True доступ должен быть True'\nassert 'True' in _captured_stdout, 'Не забудь вывести access через print()'",
+            "hint": "В Python можно написать двойное неравенство: -10 <= temp <= 40 and shield"
+          }
+        ],
+        "boss": {
+          "id": "m2_boss",
+          "type": "python_code",
+          "xp": 50,
+          "title": "Контрольная точка: Классификатор угроз",
+          "badge": "Мини-босс отсека • Реальный Python",
+          "prompt": "Чтобы получить Энергоячейку №2, настрой систему оповещения по переменным radiation = 65 и door_locked = False:\n1) Если radiation >= 80 ИЛИ (radiation >= 50 И дверь НЕ закрыта), присвой action = \"ЭВАКУАЦИЯ\".\n2) Иначе если radiation >= 50, присвой action = \"БЛОКИРОВКА\".\n3) Иначе присвой action = \"ШТАТНО\".\n4) Выведи action через print().",
+          "starterCode": "radiation = 65\ndoor_locked = False\n\n# Напиши конструкцию if / elif / else ниже:\naction = \"\"\n\nprint(action)",
+          "testScript": "assert 'if' in _user_code_str and 'elif' in _user_code_str, 'Используй конструкцию if / elif / else'\nassert action == 'ЭВАКУАЦИЯ', f'При radiation=65 и door_locked=False ожидалось \"ЭВАКУАЦИЯ\", получено {repr(action)}'\nassert 'ЭВАКУАЦИЯ' in _captured_stdout, 'Выведи значение action через print()'",
+          "hint": "Условие первой ветки: if radiation >= 80 or (radiation >= 50 and not door_locked):"
+        }
       },
       {
         "id": "m3",
         "number": 3,
-        "status": "soon",
+        "status": "ready",
         "icon": "⚙️",
         "location": "Энергоблок",
-        "topic": "Циклы (for, while, range)",
-        "story": "Генератор застрял в бесконечном цикле. Оптимизируй перебор и условия выхода. (Будет добавлено на Этапе 3)"
+        "topic": "Циклы (for, while, range, break, continue)",
+        "story": "Генератор энергии застрял в бесконечном цикле и тратит топливо впустую. Освой циклы for и while, чтобы наладить стабильную подачу энергии.",
+        "theory": [
+          {
+            "title": "Цикл for и функция range()",
+            "text": "Цикл for повторяет блок кода заданное число раз. Функция range(start, stop, step) генерирует числа от start до stop (НЕ включая stop!) с шагом step.",
+            "code": "for i in range(1, 5):      # 1, 2, 3, 4 (5 не включается!)\n    print(\"Блок\", i)\n\nfor x in range(0, 10, 2):  # 0, 2, 4, 6, 8 (шаг 2)\n    print(x)"
+          },
+          {
+            "title": "Цикл while, break и continue",
+            "text": "Цикл while работает, пока условие истинно. Команда break немедленно останавливает цикл, а continue пропускает оставшуюся часть текущего шага и переходит к следующему.",
+            "code": "fuel = 3\nwhile fuel > 0:\n    print(\"Осталось топлива:\", fuel)\n    fuel -= 1   # обязательно изменяем переменную!\nprint(\"Бак пуст\")"
+          },
+          {
+            "title": "⚠️ Типичные ошибки: границы range() и бесконечный цикл",
+            "isWarning": true,
+            "text": "1) range(1, 10) заканчивается на 9, а не на 10! Чтобы включить 10, пиши range(1, 11).\n2) Если в цикле while забыть изменять переменную из условия (или изменять её не в ту сторону), программа зависнет в бесконечном цикле.",
+            "code": "# ❌ Бесконечный цикл:\n# n = 5\n# while n > 0:\n#     print(n)\n#     n += 1   # n только растёт, условие n > 0 всегда True!"
+          }
+        ],
+        "lab": {
+          "description": "Поэкспериментируй с циклами for, range() и while. Попробуй изменить шаг range() или добавить break.",
+          "defaultCode": "total = 0\nfor i in range(1, 6):\n    total += i\n    print(f\"Шаг {i}: сумма = {total}\")",
+          "presets": [
+            {
+              "label": "🔢 Шаг в range()",
+              "code": "for num in range(10, 0, -2):\n    print(\"Отсчёт:\", num)"
+            },
+            {
+              "label": "🛑 break и continue",
+              "code": "for i in range(1, 8):\n    if i == 3:\n        continue  # пропускаем 3\n    if i == 6:\n        break     # останавливаемся на 6\n    print(i)"
+            },
+            {
+              "label": "🔁 Цикл while",
+              "code": "charge = 20\nwhile charge < 100:\n    charge += 25\n    print(\"Заряд:\", charge)"
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "id": "m3_t1",
+            "type": "predict_dynamic",
+            "generator": "m3_range_sum",
+            "xp": 20,
+            "title": "Задание 1. Сумма импульсов генератора",
+            "badge": "Предсказание вывода • Динамические числа",
+            "prompt": "Посчитай, какое число выведет программа после завершения цикла for. Помни, что правая граница range() не включается!",
+            "hint": "Выпиши числа, которые выдаст range(start, stop, step), и сложи их. Число stop в последовательность не входит."
+          },
+          {
+            "id": "m3_t2",
+            "type": "bug_hunt",
+            "xp": 25,
+            "title": "Задание 2. Бесконечный цикл генератора",
+            "badge": "Поиск бага • Типичная ошибка",
+            "prompt": "Этот скрипт должен сделать 3 импульса и завершиться, но он зависает навсегда! Кликни по строке с ошибкой и выбери причину.",
+            "codeLines": [
+              "energy = 3",
+              "while energy > 0:",
+              "    print(\"Импульс:\", energy)",
+              "    energy = energy + 1",
+              "print(\"Завершено\")"
+            ],
+            "bugLineIndex": 3,
+            "options": [
+              { "id": "a", "text": "Бесконечный цикл: energy увеличивается на 1 вместо уменьшения, поэтому energy > 0 всегда True" },
+              { "id": "b", "text": "В цикле while нельзя использовать функцию print()" },
+              { "id": "c", "text": "Условие должно быть while energy = 0:" }
+            ],
+            "correctOption": "a",
+            "explanationCorrect": "Верно! Вместо energy = energy + 1 должно быть energy = energy - 1 (или energy -= 1), чтобы цикл приблизился к условию выхода.",
+            "explanationWrong": "Посмотри, как меняется переменная energy на каждом шаге цикла. Сможет ли она когда-нибудь стать <= 0?",
+            "hint": "Обрати внимание на строку 4, где изменяется переменная energy."
+          },
+          {
+            "id": "m3_t3",
+            "type": "code_order",
+            "xp": 25,
+            "title": "Задание 3. Фильтр чётных импульсов",
+            "badge": "Конструктор кода",
+            "prompt": "Расставь строки так, чтобы программа посчитала сумму всех чётных чисел от 1 до 6 включительно и вывела результат.",
+            "lines": [
+              { "id": "l1", "text": "total = 0" },
+              { "id": "l2", "text": "for i in range(1, 7):" },
+              { "id": "l3", "text": "    if i % 2 == 0:" },
+              { "id": "l4", "text": "        total += i" },
+              { "id": "l5", "text": "print(total)" }
+            ],
+            "initialOrder": ["l3", "l1", "l5", "l2", "l4"],
+            "correctOrders": [
+              ["l1", "l2", "l3", "l4", "l5"]
+            ],
+            "explanationCorrect": "Отлично! Сначала обнуляем счётчик total, запускаем цикл for, внутри проверяем чётность и прибавляем к сумме.",
+            "explanationWrong": "Счётчик total нужно обнулить ДО начала цикла, а print(total) поставить ПОСЛЕ цикла.",
+            "hint": "Начинай с total = 0, затем идёт заголовок цикла for."
+          },
+          {
+            "id": "m3_t4",
+            "type": "python_code",
+            "xp": 30,
+            "title": "Задание 4. Граница range() (Терминал)",
+            "badge": "Реальный Python • Типичная ошибка",
+            "prompt": "Программа должна посчитать сумму целых чисел от 1 до 10 ВКЛЮЧИТЕЛЬНО (должно получиться 55), но из-за ошибки в range() получается 45. Исправь код и запусти проверку!",
+            "starterCode": "total = 0\n# Исправь границы range(), чтобы число 10 тоже вошло в сумму:\nfor i in range(1, 10):\n    total += i\n\nprint(total)",
+            "testScript": "assert total == 55, f'Сумма чисел от 1 до 10 включительно равна 55, а у тебя {total}. Проверь правую границу range()!'\nassert '55' in _captured_stdout, 'Выведи total с помощью print()'",
+            "hint": "Функция range(a, b) не включает правую границу b. Чтобы дойти до 10 включительно, напиши range(1, 11)."
+          }
+        ],
+        "boss": {
+          "id": "m3_boss",
+          "type": "python_code",
+          "xp": 50,
+          "title": "Контрольная точка: Синхронизация реактора",
+          "badge": "Мини-босс отсека • Реальный Python",
+          "prompt": "Чтобы получить Энергоячейку №3, напиши программу с циклом (for или while), которая:\n1) Перебирает числа от 1 до 20 ВКЛЮЧИТЕЛЬНО.\n2) Складывает только те числа, которые делятся на 3 без остатка (3, 6, 9, 12, 15, 18).\n3) Сохраняет итоговую сумму в переменную reactor_sum и выводит её через print().",
+          "starterCode": "reactor_sum = 0\n\n# Напиши цикл ниже:\n\n\nprint(reactor_sum)",
+          "testScript": "assert ('for ' in _user_code_str or 'while ' in _user_code_str), 'Реши задачу с помощью цикла for или while!'\nassert reactor_sum == 63, f'Сумма чисел от 1 до 20, кратных 3, равна 63 (3+6+9+12+15+18), а получено {reactor_sum}'\nassert '63' in _captured_stdout, 'Выведи reactor_sum с помощью print()'",
+          "hint": "Можно использовать for i in range(1, 21): if i % 3 == 0: reactor_sum += i — или сразу range(3, 21, 3)!"
+        }
       },
       {
         "id": "m4",
         "number": 4,
-        "status": "soon",
+        "status": "ready",
         "icon": "📦",
         "location": "Склад модулей",
-        "topic": "Списки, индексы и срезы",
-        "story": "Контейнеры с запчастями перепутаны. Наведи порядок с помощью списков. (Будет добавлено на Этапе 3)"
+        "topic": "Списки, индексы, срезы и методы",
+        "story": "Контейнеры на складе перепутались, а часть датчиков передаёт нулевые значения. Наведи порядок с помощью списков Python.",
+        "theory": [
+          {
+            "title": "Индексы и срезы списков",
+            "text": "Список (list) хранит упорядоченный набор элементов. Нумерация начинается с 0! Отрицательные индексы считают с конца (-1 — последний элемент). Срез lst[a:b] берёт элементы с индекса a до b (не включая b).",
+            "code": "items = [\"Ядро\", \"Щит\", \"Радар\", \"Маяк\"]\nprint(items[0])     # 'Ядро' (первый)\nprint(items[-1])    # 'Маяк' (последний)\nprint(items[1:3])   # ['Щит', 'Радар'] (срез)"
+          },
+          {
+            "title": "Изменение списков и базовые методы",
+            "text": "Списки можно изменять: заменять элементы по индексу, добавлять в конец через append(), удалять через pop() и узнавать длину через len().",
+            "code": "nums = [10, 20, 30]\nnums[1] = 25          # [10, 25, 30]\nnums.append(40)       # [10, 25, 30, 40]\nlast = nums.pop()     # удалит и вернёт 40\nprint(len(nums))      # 3"
+          },
+          {
+            "title": "⚠️ Типичная ошибка: IndexError (выход за границы)",
+            "isWarning": true,
+            "text": "Если в списке 3 элемента, их индексы — 0, 1 и 2. Попытка обратиться к items[3] (то есть items[len(items)]) вызовет ошибку IndexError: list index out of range!",
+            "code": "parts = [\"A\", \"B\", \"C\"]  # len(parts) == 3\n# ❌ parts[3]  -> IndexError!\n# ✅ parts[2] или parts[-1] -> 'C'"
+          }
+        ],
+        "lab": {
+          "description": "Потренируйся с индексами, срезами и методами списка в реальном Python.",
+          "defaultCode": "cargo = [15, 30, 45, 60, 75]\nprint(\"Первый:\", cargo[0])\nprint(\"Последний:\", cargo[-1])\nprint(\"Срез [1:4]:\", cargo[1:4])\ncargo.append(90)\nprint(\"После append:\", cargo)",
+          "presets": [
+            {
+              "label": "✂️ Срезы и разворот",
+              "code": "data = [10, 20, 30, 40, 50]\nprint(\"Первые три:\", data[:3])\nprint(\"Наоборот:\", data[::-1])"
+            },
+            {
+              "label": "🔄 Фильтрация в новый список",
+              "code": "temps = [-5, 12, -1, 24, 18]\npositive = []\nfor t in temps:\n    if t > 0:\n        positive.append(t)\nprint(\"Плюсовые:\", positive)"
+            },
+            {
+              "label": "💥 Поймать IndexError",
+              "code": "slots = [\"Альфа\", \"Бета\", \"Гамма\"]\n# Попробуй запустить, а затем исправь индекс на -1\nprint(slots[3])"
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "id": "m4_t1",
+            "type": "predict_dynamic",
+            "generator": "m4_slice_index",
+            "xp": 20,
+            "title": "Задание 1. Индексы контейнеров",
+            "badge": "Предсказание вывода • Динамические числа",
+            "prompt": "Посмотри на список и операции индексации. Что выведет программа в консоль (два числа через пробел)?",
+            "hint": "Индексация начинается с 0: nums[0] — первый, nums[1] — второй, а nums[-1] — самый последний элемент списка."
+          },
+          {
+            "id": "m4_t2",
+            "type": "bug_hunt",
+            "xp": 25,
+            "title": "Задание 2. Выход за границы склада",
+            "badge": "Поиск бага • Типичная ошибка",
+            "prompt": "Скрипт должен вывести название последнего модуля в списке, но падает с IndexError. Кликни по строке с ошибкой и выбери причину.",
+            "codeLines": [
+              "modules = [\"Ядро\", \"Щит\", \"Радар\"]",
+              "count = len(modules)",
+              "last_item = modules[count]",
+              "print(last_item)"
+            ],
+            "bugLineIndex": 2,
+            "options": [
+              { "id": "a", "text": "IndexError: len(modules) равно 3, а индексы элементов — 0, 1, 2. Нужен modules[-1] или modules[count - 1]" },
+              { "id": "b", "text": "Функция len() не работает со списками строк" },
+              { "id": "c", "text": "В Python элементы списка нужно разделять точкой с запятой" }
+            ],
+            "correctOption": "a",
+            "explanationCorrect": "Верно! Поскольку нумерация начинается с 0, индекс последнего элемента всегда на 1 меньше длины списка (count - 1) или просто -1.",
+            "explanationWrong": "Вспомни, какие индексы у списка из 3 элементов и какое число возвращает len(modules).",
+            "hint": "Посмотри на строку 3, где происходит обращение к элементу по индексу count."
+          },
+          {
+            "id": "m4_t3",
+            "type": "code_order",
+            "xp": 25,
+            "title": "Задание 3. Отбор тяжёлых блоков",
+            "badge": "Конструктор кода",
+            "prompt": "Собери программу, которая отбирает из списка loads все числа больше 20 в новый список heavy и выводит его.",
+            "lines": [
+              { "id": "l1", "text": "loads = [12, 55, 8, 70]" },
+              { "id": "l2", "text": "heavy = []" },
+              { "id": "l3", "text": "for x in loads:" },
+              { "id": "l4", "text": "    if x > 20:" },
+              { "id": "l5", "text": "        heavy.append(x)" },
+              { "id": "l6", "text": "print(heavy)" }
+            ],
+            "initialOrder": ["l3", "l2", "l5", "l1", "l6", "l4"],
+            "correctOrders": [
+              ["l1", "l2", "l3", "l4", "l5", "l6"],
+              ["l2", "l1", "l3", "l4", "l5", "l6"]
+            ],
+            "explanationCorrect": "Супер! Оба списка созданы до цикла, затем идёт перебор с условием и добавление через append().",
+            "explanationWrong": "Сначала нужно создать исходный список loads и пустой список heavy, затем перебирать loads в цикле for.",
+            "hint": "Первыми двумя строками идут loads = [...] и heavy = [] (в любом порядке), а последней — print(heavy)."
+          },
+          {
+            "id": "m4_t4",
+            "type": "python_code",
+            "xp": 30,
+            "title": "Задание 4. Очистка показаний (Терминал)",
+            "badge": "Реальный Python • Автотесты",
+            "prompt": "Дан список cargo = [10, -5, 25, -2, 40]. Создай новый список valid_cargo, в котором останутся только положительные числа (> 0), и выведи его. Можно решить через цикл for + append() или через генератор списка!",
+            "starterCode": "cargo = [10, -5, 25, -2, 40]\nvalid_cargo = []\n\n# Допиши фильтрацию ниже:\n\n\nprint(valid_cargo)",
+            "testScript": "assert isinstance(valid_cargo, list), 'valid_cargo должен быть списком (list)'\nassert valid_cargo == [10, 25, 40], f'Ожидалось [10, 25, 40], а получилось {valid_cargo}'\nassert '10' in _captured_stdout and '40' in _captured_stdout, 'Выведи valid_cargo через print()'",
+            "hint": "Пройдись по списку: for item in cargo: if item > 0: valid_cargo.append(item)"
+          }
+        ],
+        "boss": {
+          "id": "m4_boss",
+          "type": "python_code",
+          "xp": 50,
+          "title": "Контрольная точка: Инвентаризация склада",
+          "badge": "Мини-босс отсека • Реальный Python",
+          "prompt": "Чтобы получить Энергоячейку №4, обработай список sensors = [15, 0, 42, 0, 88, 13]:\n1) Создай список active без нулей (все элементы != 0).\n2) Добавь в конец списка active число 100.\n3) Посчитай сумму элементов списка active и сохрани в переменную total_active.\n4) Выведи active и total_active через print().",
+          "starterCode": "sensors = [15, 0, 42, 0, 88, 13]\n\n# Напиши решение ниже:\nactive = []\n\ntotal_active = 0\nprint(active, total_active)",
+          "testScript": "assert active == [15, 42, 88, 13, 100], f'Ожидался список active == [15, 42, 88, 13, 100], а получено {active}'\nassert total_active == 258, f'Сумма элементов active должна быть 258, а получено {total_active}'\nassert '258' in _captured_stdout, 'Выведи total_active через print()'",
+          "hint": "Отфильтруй ненулевые элементы в active, сделай active.append(100), а затем total_active = sum(active)."
+        }
       },
       {
         "id": "m5",
         "number": 5,
-        "status": "soon",
+        "status": "ready",
         "icon": "🧠",
         "location": "Ядро управления",
-        "topic": "Функции и основы рекурсии",
-        "story": "Восстанови управляющие функции и останови бесконечную рекурсию ядра. (Будет добавлено на Этапе 3)"
+        "topic": "Функции (def, return) и основы рекурсии",
+        "story": "Управляющие подпрограммы ядра повреждены: часть функций возвращает пустоту, а рекурсивный модуль ушёл в переполнение стека. Восстанови логику ядра!",
+        "theory": [
+          {
+            "title": "Функции: def, параметры, return и область видимости",
+            "text": "Функция — это переиспользуемый блок кода. Параметры указываются в скобках после имени, а результат возвращается наружу оператором return. Переменные, созданные внутри функции, — локальные (они не видны снаружи).",
+            "code": "def calc_power(volts, amps):\n    watts = volts * amps   # локальная переменная\n    return watts           # возвращаем результат наружу\n\np = calc_power(12, 5)      # p == 60\nprint(p)"
+          },
+          {
+            "title": "Основы рекурсии: базовый случай и рекурсивный шаг",
+            "text": "Рекурсия — это когда функция вызывает сама себя для решения более простой подзадачи. Чтобы рекурсия работала правильно и не зависала, ОБЯЗАТЕЛЬНЫ две части:\n1) Базовый случай — условие остановки.\n2) Рекурсивный шаг — вызов самой себя с аргументом, приближающимся к базовому случаю.",
+            "code": "def factorial(n):\n    if n <= 1:                 # 1. Базовый случай (стоп!)\n        return 1\n    return n * factorial(n - 1)  # 2. Рекурсивный шаг\n\nprint(factorial(4))  # 4 * 3 * 2 * 1 = 24"
+          },
+          {
+            "title": "⚠️ Типичные ошибки: отсутствие return и бесконечная рекурсия",
+            "isWarning": true,
+            "text": "1) Если функция использует print() вместо return, она возвращает None — с таким результатом нельзя выполнять вычисления!\n2) Если в рекурсивной функции забыть базовый случай, она будет вызывать себя бесконечно и упадёт с ошибкой RecursionError.",
+            "code": "# ❌ Нет return -> вернёт None:\ndef double_bad(x):\n    print(x * 2)\n\n# ❌ Нет базового случая -> RecursionError:\ndef boom(n):\n    return boom(n - 1)"
+          }
+        ],
+        "lab": {
+          "description": "Поэкспериментируй с функциями, return и рекурсией прямо в браузере!",
+          "defaultCode": "def factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)\n\nfor k in range(1, 6):\n    print(f\"{k}! = {factorial(k)}\")",
+          "presets": [
+            {
+              "label": "⚠️ Ловушка print vs return",
+              "code": "def add_bad(a, b):\n    print(a + b)\n\nres = add_bad(3, 4)\nprint(\"Функция вернула:\", res)  # None!"
+            },
+            {
+              "label": "🌀 Рекурсивный отсчёт",
+              "code": "def countdown(n):\n    if n <= 0:\n        print(\"Пуск!\")\n        return\n    print(n)\n    countdown(n - 1)\n\ncountdown(4)"
+            },
+            {
+              "label": "💥 Поймать RecursionError",
+              "code": "def broken_rec(n):\n    # Добавь базовый случай: if n <= 0: return 0\n    return n + broken_rec(n - 1)\n\nprint(broken_rec(5))"
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "id": "m5_t1",
+            "type": "predict_dynamic",
+            "generator": "m5_recursion_trace",
+            "xp": 25,
+            "title": "Задание 1. Трассировка рекурсии",
+            "badge": "Предсказание вывода • Рекурсия • Динамические числа",
+            "prompt": "Проследи работу рекурсивной функции sum_down(n), которая складывает числа от n до 1. Какое итоговое число выведет программа?",
+            "hint": "Раскрой вызовы вручную: например, sum_down(4) = 4 + sum_down(3) = 4 + 3 + 2 + 1 = 10."
+          },
+          {
+            "id": "m5_t2",
+            "type": "bug_hunt",
+            "xp": 25,
+            "title": "Задание 2. Пропавший return",
+            "badge": "Поиск бага • Типичная ошибка",
+            "prompt": "Функция должна удваивать заряд щита, чтобы потом к результату прибавить 10. Но на строке 4 возникает TypeError (unsupported operand type(s) for +: 'NoneType' and 'int'). Найди строку с ошибкой!",
+            "codeLines": [
+              "def boost_shield(val):",
+              "    result = val * 2",
+              "    print(result)",
+              "total = boost_shield(20) + 10",
+              "print(total)"
+            ],
+            "bugLineIndex": 2,
+            "options": [
+              { "id": "a", "text": "Функция использует print(result) вместо return result, поэтому возвращает None и с ней нельзя складывать 10" },
+              { "id": "b", "text": "Внутри функции нельзя умножать переменную на 2" },
+              { "id": "c", "text": "Переменную total нельзя создавать после объявления функции" }
+            ],
+            "correctOption": "a",
+            "explanationCorrect": "Точно! print() только печатает на экран, а чтобы передать число обратно в программу, нужен return result.",
+            "explanationWrong": "Посмотри, что именно возвращает функция boost_shield(20). Есть ли в ней оператор return?",
+            "hint": "Проверь строку 3 внутри функции boost_shield."
+          },
+          {
+            "id": "m5_t3",
+            "type": "code_order",
+            "xp": 25,
+            "title": "Задание 3. Сборка рекурсивного факториала",
+            "badge": "Конструктор кода • Рекурсия",
+            "prompt": "Расставь строки в правильном порядке, чтобы собрать рабочую рекурсивную функцию factorial(n) и вывести factorial(4). Не забудь: базовый случай должен идти ДО рекурсивного вызова!",
+            "lines": [
+              { "id": "l1", "text": "def factorial(n):" },
+              { "id": "l2", "text": "    if n <= 1:" },
+              { "id": "l3", "text": "        return 1" },
+              { "id": "l4", "text": "    return n * factorial(n - 1)" },
+              { "id": "l5", "text": "print(factorial(4))" }
+            ],
+            "initialOrder": ["l4", "l1", "l5", "l3", "l2"],
+            "correctOrders": [
+              ["l1", "l2", "l3", "l4", "l5"]
+            ],
+            "explanationCorrect": "Браво! Заголовок def, затем базовый случай (if n <= 1: return 1), затем рекурсивный шаг и вызов функции.",
+            "explanationWrong": "Если поставить рекурсивный шаг до базового случая, функция никогда не остановится! Сначала def, затем if n <= 1: return 1.",
+            "hint": "Первой идёт строка def factorial(n):, последней — print(factorial(4))."
+          },
+          {
+            "id": "m5_t4",
+            "type": "python_code",
+            "xp": 30,
+            "title": "Задание 4. Остановить RecursionError (Терминал)",
+            "badge": "Реальный Python • Рекурсия • Типичная ошибка",
+            "prompt": "Рекурсивная функция sum_to(n) должна возвращать сумму чисел от 1 до n (например, sum_to(5) -> 15), но в ней забыли базовый случай — она падает с RecursionError! Добавь базовый случай (при n <= 0 возвращать 0) и проверь решение.",
+            "starterCode": "def sum_to(n):\n    # Добавь базовый случай (if n <= 0: return 0) прямо здесь:\n    return n + sum_to(n - 1)\n\nprint(sum_to(5))",
+            "testScript": "assert sum_to(0) == 0, 'При n=0 функция должна возвращать 0'\nassert sum_to(1) == 1, 'При n=1 функция должна возвращать 1'\nassert sum_to(5) == 15, f'sum_to(5) должно быть 15, а получено {sum_to(5)}'\nassert sum_to(10) == 55, f'sum_to(10) должно быть 55, а получено {sum_to(10)}'",
+            "hint": "Добавь в начало функции две строки:\n    if n <= 0:\n        return 0"
+          }
+        ],
+        "boss": {
+          "id": "m5_boss",
+          "type": "python_code",
+          "xp": 50,
+          "title": "Контрольная точка: Рекурсивное ядро",
+          "badge": "Мини-босс отсека • Реальный Python • Рекурсия",
+          "prompt": "Чтобы получить Энергоячейку №5 и открыть путь к финалу, напиши рекурсивную функцию power(base, exp), которая возводит число base в неотрицательную целую степень exp:\n1) Базовый случай: если exp == 0, вернуть 1.\n2) Рекурсивный шаг: вернуть base * power(base, exp - 1).\nАвтотесты проверят твою функцию на разных парах чисел!",
+          "starterCode": "def power(base, exp):\n    # Напиши базовый случай и рекурсивный шаг:\n    pass\n\nprint(power(2, 5))",
+          "testScript": "assert 'power(' in _user_code_str.split('def power')[1], 'Используй рекурсивный вызов power(...) внутри функции!'\nassert power(2, 0) == 1, 'Любое число в степени 0 равно 1'\nassert power(2, 5) == 32, f'power(2, 5) должно быть 32, получено {power(2, 5)}'\nassert power(3, 4) == 81, f'power(3, 4) должно быть 81, получено {power(3, 4)}'\nassert power(5, 1) == 5, f'power(5, 1) должно быть 5, получено {power(5, 1)}'",
+          "hint": "Если exp == 0: return 1. Иначе: return base * power(base, exp - 1)."
+        }
       },
       {
         "id": "final",
         "number": 6,
-        "status": "soon",
+        "status": "ready",
         "icon": "🏆",
         "location": "Финал: Перезапуск ИИ",
         "topic": "Комплексное испытание курса",
-        "story": "Объедини все знания Python, чтобы вернуть станцию Питон-9 в штатный режим. (Будет добавлено на Этапе 3)"
+        "story": "Все 5 энергоячеек на месте! Осталось написать главный модуль диагностики, объединяющий типы данных, условия, циклы, списки и функции.",
+        "theory": [
+          {
+            "title": "Финальный брифинг перед перезапуском",
+            "text": "В финальном испытании тебе понадобятся все 5 навыков, освоенных на станции «Питон-9»:\n• Преобразование типов: int(item)\n• Условия: if / elif / else\n• Цикл: for item in readings\n• Списки: перебор элементов списка\n• Функции: def diagnose_station(readings) и return",
+            "code": "# Пример сигнатуры финальной функции:\ndef diagnose_station(readings):\n    # 1. Пройдись циклом по readings\n    # 2. Преобразуй каждый элемент в int()\n    # 3. Пропусти отрицательные (< 0)\n    # 4. Посчитай сумму и верни нужный статус через return\n    pass"
+          }
+        ],
+        "tasks": [],
+        "boss": {
+          "id": "final_boss",
+          "type": "python_code",
+          "xp": 100,
+          "title": "Финальное испытание: Перезапуск бортового ИИ",
+          "badge": "Главный босс курса • Все 5 тем Python",
+          "prompt": "Напиши функцию diagnose_station(readings), которая принимает список показаний датчиков (там могут быть как числа int, так и строки вроде \"45\"):\n1) Преобразуй каждый элемент списка в целое число int().\n2) Игнорируй ошибочные отрицательные значения (< 0).\n3) Посчитай сумму всех корректных (>= 0) показаний.\n4) Верни (через return) итоговый статус:\n   • если сумма >= 200 → \"ГОТОВ\"\n   • если сумма от 100 до 199 включительно → \"ПРОВЕРКА\"\n   • если сумма < 100 → \"АВАРИЯ\"\nАвтотесты проверят 4 разных сценария — подойдёт любое корректное решение!",
+          "starterCode": "def diagnose_station(readings):\n    total = 0\n    # Напиши решение ниже:\n    \n    return \"АВАРИЯ\"\n\n# Проверка на примере:\nprint(diagnose_station([\"80\", 120, -15, \"25\"]))",
+          "testScript": "assert diagnose_station(['80', 120, -15, '25']) == 'ГОТОВ', 'Тест 1 не пройден: 80 + 120 + 25 = 225 -> \"ГОТОВ\"'\nassert diagnose_station(['50', 60, -100, '10']) == 'ПРОВЕРКА', 'Тест 2 не пройден: 50 + 60 + 10 = 120 -> \"ПРОВЕРКА\"'\nassert diagnose_station([-10, -5, '40', 30]) == 'АВАРИЯ', 'Тест 3 не пройден: 40 + 30 = 70 -> \"АВАРИЯ\"'\nassert diagnose_station(['100', 0]) == 'ПРОВЕРКА', 'Тест 4 (граница 100) не пройден: 100 -> \"ПРОВЕРКА\"'\nassert diagnose_station(['100', '100']) == 'ГОТОВ', 'Тест 5 (граница 200) не пройден: 200 -> \"ГОТОВ\"'",
+          "hint": "Внутри цикла for raw in readings: сделай val = int(raw). Если val >= 0: total += val. После цикла проверь total через if total >= 200: return 'ГОТОВ', elif total >= 100: return 'ПРОВЕРКА', else: return 'АВАРИЯ'."
+        }
       }
     ]
   }
@@ -510,6 +1020,7 @@ try:
     _captured_stdout = _buf.getvalue()
     if _test_code_str.strip():
         _ns['_captured_stdout'] = _captured_stdout
+        _ns['_user_code_str'] = _user_code_str
         exec(_test_code_str, _ns)
         _test_passed = True
 except AssertionError as e:
@@ -555,12 +1066,97 @@ finally:
         dynamicTaskCache[task.id] = data;
         return data;
       }
+
+      if (task.generator === 'm2_conditions') {
+        const temp = (Math.floor(Math.random() * 9) + 3) * 10; // 30..110
+        const shield = Math.random() > 0.5;
+        let expected = 'OK';
+        let reason = '';
+        if (temp >= 90 || (temp >= 70 && !shield)) {
+          expected = 'ALARM';
+          reason = `сработало первое условие (temp=${temp}, shield=${shield ? 'True' : 'False'}), поэтому выводится ALARM.`;
+        } else if (temp >= 60) {
+          expected = 'WARN';
+          reason = `первое условие ложно, а второе (temp >= 60 при temp=${temp}) истинно — выводится WARN.`;
+        } else {
+          expected = 'OK';
+          reason = `оба первых условия ложны (temp=${temp}), сработала ветка else — выводится OK.`;
+        }
+        const data = {
+          code: `temp = ${temp}\nshield = ${shield ? 'True' : 'False'}\n\nif temp >= 90 or (temp >= 70 and not shield):\n    print("ALARM")\nelif temp >= 60:\n    print("WARN")\nelse:\n    print("OK")`,
+          expected,
+          explanation: `Для temp=${temp} и shield=${shield ? 'True' : 'False'} ${reason}`
+        };
+        dynamicTaskCache[task.id] = data;
+        return data;
+      }
+
+      if (task.generator === 'm3_range_sum') {
+        const start = Math.floor(Math.random() * 3) + 1; // 1..3
+        const step = Math.floor(Math.random() * 2) + 2;  // 2..3
+        const count = Math.floor(Math.random() * 3) + 3; // 3..5 чисел
+        const stop = start + step * count;
+        const nums = [];
+        let sum = 0;
+        for (let i = start; i < stop; i += step) {
+          nums.push(i);
+          sum += i;
+        }
+        const data = {
+          code: `total = 0\nfor i in range(${start}, ${stop}, ${step}):\n    total += i\nprint(total)`,
+          expected: String(sum),
+          explanation: `range(${start}, ${stop}, ${step}) выдаёт числа [${nums.join(', ')}] (число ${stop} не включается). Их сумма равна ${sum}.`
+        };
+        dynamicTaskCache[task.id] = data;
+        return data;
+      }
+
+      if (task.generator === 'm4_slice_index') {
+        const base = Math.floor(Math.random() * 5) + 2;
+        const arr = [base, base + 3, base + 6, base + 9, base + 12];
+        const a = arr[1];
+        const b = arr[arr.length - 1];
+        const data = {
+          code: `nums = [${arr.join(', ')}]\nprint(nums[1], nums[-1])`,
+          expected: `${a} ${b}`,
+          explanation: `nums[1] — это второй элемент списка (${a}), а nums[-1] — последний элемент (${b}). Вывод: ${a} ${b}.`
+        };
+        dynamicTaskCache[task.id] = data;
+        return data;
+      }
+
+      if (task.generator === 'm5_recursion_trace') {
+        const n = Math.floor(Math.random() * 4) + 3; // 3..6
+        const sum = (n * (n + 1)) / 2;
+        const chain = [];
+        for (let k = n; k >= 1; k--) chain.push(k);
+        const data = {
+          code: `def sum_down(n):\n    if n <= 1:\n        return 1\n    return n + sum_down(n - 1)\n\nprint(sum_down(${n}))`,
+          expected: String(sum),
+          explanation: `Рекурсия раскладывается в сумму: ${chain.join(' + ')} = ${sum}.`
+        };
+        dynamicTaskCache[task.id] = data;
+        return data;
+      }
+
       return null;
     }
 
     // =========================================================================
     // 4. НАВИГАЦИЯ И РЕНДЕР КАРТЫ СТАНЦИИ
     // =========================================================================
+    function isModuleUnlocked(mod) {
+      if (appState.freeMode) return true;
+      if (mod.number === 1) return true;
+      if (mod.id === 'final') {
+        // Финал открывается после прохождения боссов всех 5 отсеков
+        return ['m1_boss', 'm2_boss', 'm3_boss', 'm4_boss', 'm5_boss'].every(id => isTaskDone(id));
+      }
+      // Отсек N открывается после победы над боссом отсека N-1
+      const prevMod = COURSE_DATA.modules.find(m => m.number === mod.number - 1);
+      return prevMod && prevMod.boss ? isTaskDone(prevMod.boss.id) : true;
+    }
+
     function updateHeaderStats() {
       document.getElementById('xp-display').textContent = appState.xp;
       document.getElementById('toggle-free-mode').checked = appState.freeMode;
@@ -578,6 +1174,15 @@ finally:
       document.getElementById('overall-percent').textContent = `${pct}%`;
       document.getElementById('overall-bar').style.width = `${pct}%`;
       document.getElementById('overall-tasks').textContent = `Выполнено задач: ${doneCount} / ${totalTasks}`;
+
+      const victoryBanner = document.getElementById('victory-banner');
+      if (victoryBanner) {
+        if (isTaskDone('final_boss')) {
+          victoryBanner.classList.remove('hidden');
+        } else {
+          victoryBanner.classList.add('hidden');
+        }
+      }
     }
 
     function showMap() {
@@ -595,15 +1200,16 @@ finally:
 
       COURSE_DATA.modules.forEach((mod) => {
         const isReady = mod.status === 'ready';
-        const modTotal = isReady ? (mod.tasks.length + (mod.boss ? 1 : 0)) : 0;
-        const modDone = isReady
-          ? [...mod.tasks.map(t => t.id), mod.boss.id].filter(id => isTaskDone(id)).length
-          : 0;
-        const isCompleted = isReady && modDone === modTotal;
+        const unlocked = isReady && isModuleUnlocked(mod);
+        const taskList = mod.tasks || [];
+        const allIds = [...taskList.map(t => t.id), ...(mod.boss ? [mod.boss.id] : [])];
+        const modTotal = allIds.length;
+        const modDone = allIds.filter(id => isTaskDone(id)).length;
+        const isCompleted = isReady && modTotal > 0 && modDone === modTotal;
 
         let statusBadge = '';
-        if (!isReady) {
-          statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">Этап 3</span>`;
+        if (!unlocked) {
+          statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">🔒 Закрыт</span>`;
         } else if (isCompleted) {
           statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✅ Починён</span>`;
         } else {
@@ -612,10 +1218,14 @@ finally:
 
         const card = document.createElement('div');
         card.className = `rounded-2xl p-5 border flex flex-col justify-between gap-4 transition ${
-          isReady
-            ? 'bg-slate-900/90 border-slate-700/80 hover:border-cyan-500/60 hover:shadow-lg hover:shadow-cyan-500/10 cursor-pointer'
+          unlocked
+            ? 'bg-slate-900/90 border-slate-700/80 hover:border-cyan-500/60 hover:shadow-lg hover:shadow-cyan-500/10'
             : 'bg-slate-900/40 border-slate-800/60 opacity-65'
         }`;
+
+        const lockedHint = mod.id === 'final'
+          ? 'Собери все 5 энергоячеек'
+          : `Пройди босса Отсека ${mod.number - 1}`;
 
         card.innerHTML = `
           <div class="space-y-3">
@@ -636,12 +1246,12 @@ finally:
           </div>
           <div>
             ${
-              isReady
+              unlocked
                 ? `<button onclick="openModule('${mod.id}')" class="w-full py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white shadow-md transition">
-                    ${modDone > 0 ? 'Продолжить миссию →' : 'Войти в отсек →'}
+                    ${modDone > 0 ? 'Продолжить миссию →' : (mod.id === 'final' ? 'Начать финал →' : 'Войти в отсек →')}
                   </button>`
                 : `<button disabled class="w-full py-2.5 rounded-xl text-xs font-semibold bg-slate-800/80 text-slate-500 cursor-not-allowed">
-                    Откроется на Этапе 3
+                    🔒 ${lockedHint}
                   </button>`
             }
           </div>
@@ -655,7 +1265,7 @@ finally:
     // =========================================================================
     function openModule(moduleId, tab = 'theory') {
       const mod = COURSE_DATA.modules.find(m => m.id === moduleId);
-      if (!mod || mod.status !== 'ready') return;
+      if (!mod || mod.status !== 'ready' || !isModuleUnlocked(mod)) return;
 
       appState.currentModuleId = moduleId;
       appState.currentTab = tab;
@@ -665,40 +1275,57 @@ finally:
       document.getElementById('view-module').classList.remove('hidden');
       document.getElementById('btn-back-map').classList.remove('hidden');
 
-      document.getElementById('mod-badge').textContent = `ОТСЕК ${mod.number}`;
+      document.getElementById('mod-badge').textContent = mod.id === 'final' ? 'ФИНАЛ КУРСА' : `ОТСЕК ${mod.number}`;
       document.getElementById('mod-topic').textContent = mod.topic;
       document.getElementById('mod-title').textContent = `${mod.icon} ${mod.location}`;
       document.getElementById('mod-story').textContent = mod.story;
+
+      // Для финального испытания скрываем вкладки «Лаборатория» и «Задания отсека»
+      const hasLab = Boolean(mod.lab);
+      const hasTasks = Array.isArray(mod.tasks) && mod.tasks.length > 0;
+      document.getElementById('tab-btn-lab').classList.toggle('hidden', !hasLab);
+      document.getElementById('tab-btn-tasks').classList.toggle('hidden', !hasTasks);
 
       updateModuleProgressPill(mod);
       switchTab(tab);
     }
 
     function updateModuleProgressPill(mod) {
-      const allIds = [...mod.tasks.map(t => t.id), mod.boss.id];
+      const taskList = mod.tasks || [];
+      const allIds = [...taskList.map(t => t.id), ...(mod.boss ? [mod.boss.id] : [])];
       const done = allIds.filter(id => isTaskDone(id)).length;
       const pill = document.getElementById('mod-progress-pill');
-      pill.textContent = done === allIds.length ? `🔋 Энергоячейка получена (${done}/${allIds.length})` : `Задачи: ${done} / ${allIds.length}`;
+      const doneText = mod.id === 'final'
+        ? '🏆 ИИ перезапущен!'
+        : `🔋 Энергоячейка №${mod.number} получена (${done}/${allIds.length})`;
+      pill.textContent = done === allIds.length ? doneText : `Задачи: ${done} / ${allIds.length}`;
       pill.className = done === allIds.length
         ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40'
         : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700';
     }
 
     function switchTab(tabName) {
+      const mod = COURSE_DATA.modules.find(m => m.id === appState.currentModuleId);
+      if (!mod) return;
+
+      // Если для модуля нет лаборатории или обычных заданий (как в финале), остаёмся на брифинге
+      if (tabName === 'lab' && !mod.lab) tabName = 'theory';
+      if (tabName === 'tasks' && (!mod.tasks || mod.tasks.length === 0)) tabName = 'theory';
+
       appState.currentTab = tabName;
       saveState();
 
-      // Подсветка активной вкладки
+      // Подсветка активной вкладки с сохранением скрытия лишних вкладок в финале
       ['theory', 'lab', 'tasks', 'boss'].forEach(t => {
         const btn = document.getElementById(`tab-btn-${t}`);
-        if (t === tabName) {
-          btn.className = 'tab-btn px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20 transition';
-        } else {
-          btn.className = 'tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800 transition';
-        }
+        if (!btn) return;
+        const isHidden = (t === 'lab' && !mod.lab) || (t === 'tasks' && (!mod.tasks || mod.tasks.length === 0));
+        const base = t === tabName
+          ? 'tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20'
+          : 'tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800';
+        btn.className = isHidden ? `${base} hidden` : base;
       });
 
-      const mod = COURSE_DATA.modules.find(m => m.id === appState.currentModuleId);
       const container = document.getElementById('tab-content');
       container.innerHTML = '';
 
@@ -718,17 +1345,19 @@ finally:
 
         card.innerHTML = `
           <h3 class="text-base sm:text-lg font-bold ${block.isWarning ? 'text-amber-300' : 'text-white'}">${block.title}</h3>
-          <p class="text-sm text-slate-300 leading-relaxed">${block.text}</p>
+          <p class="text-sm text-slate-300 whitespace-pre-line leading-relaxed">${block.text}</p>
           <pre class="rounded-xl bg-slate-950 border border-slate-800 p-4 overflow-x-auto text-xs sm:text-sm font-mono text-cyan-200 leading-relaxed"><code>${escapeHtml(block.code)}</code></pre>
         `;
         container.appendChild(card);
       });
 
+      const nextTarget = mod.lab ? 'lab' : 'boss';
+      const nextLabel = mod.lab ? 'Перейти в Лабораторию →' : 'Перейти к финальному испытанию →';
       const nextBtn = document.createElement('div');
       nextBtn.className = 'flex justify-end pt-2';
       nextBtn.innerHTML = `
-        <button onclick="switchTab('lab')" class="px-5 py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white transition">
-          Перейти в Лабораторию →
+        <button onclick="switchTab('${nextTarget}')" class="px-5 py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white transition">
+          ${nextLabel}
         </button>
       `;
       container.appendChild(nextBtn);
@@ -813,7 +1442,9 @@ finally:
     function renderBossTab(mod, container) {
       const intro = document.createElement('div');
       intro.className = 'rounded-2xl bg-indigo-950/40 border border-indigo-500/40 p-4 text-sm text-indigo-200';
-      intro.innerHTML = '⚡ <strong>Финальная проверка отсека:</strong> реши задачу ниже с помощью реального Python, чтобы восстановить питание и получить Энергоячейку №1.';
+      intro.innerHTML = mod.id === 'final'
+        ? '🏆 <strong>Главное испытание курса:</strong> напиши комплексную функцию на Python, чтобы полностью перезапустить бортовой ИИ станции «Питон-9».'
+        : `⚡ <strong>Финальная проверка отсека:</strong> реши задачу ниже с помощью реального Python, чтобы восстановить питание и получить Энергоячейку №${mod.number}.`;
       container.appendChild(intro);
       container.appendChild(buildTaskCard(mod.boss, mod));
     }
@@ -1019,7 +1650,7 @@ finally:
         updateModuleProgressPill(found.mod);
         showFeedback(taskId, true, `✅ <strong>Верно!</strong> ${dyn.explanation}`);
       } else {
-        showFeedback(taskId, false, `❌ <strong>Не совсем так.</strong> Ты ввёл «${escapeHtml(userVal)}». Вспомни: <code>//</code> даёт целую часть, а <code>%</code> — остаток. Попробуй ещё раз!`);
+        showFeedback(taskId, false, `❌ <strong>Не совсем так.</strong> Ты ввёл «${escapeHtml(userVal)}». Подсказка: ${found.task.hint}`);
       }
     }
 
@@ -1109,9 +1740,12 @@ finally:
       if (res.ok && res.testPassed) {
         markTaskCompleted(taskId, found.task.xp);
         updateModuleProgressPill(found.mod);
-        const bonusMsg = taskId.endsWith('boss')
-          ? ' 🔋 <strong>Энергоячейка №1 получена! Отсек «Шлюз данных» полностью восстановлен!</strong>'
-          : '';
+        let bonusMsg = '';
+        if (taskId === 'final_boss') {
+          bonusMsg = ' 🏆 <strong>ПОБЕДА! Бортовой ИИ станции «Питон-9» полностью восстановлен! Вернись на карту, чтобы увидеть итоговый статус.</strong>';
+        } else if (taskId.endsWith('boss')) {
+          bonusMsg = ` 🔋 <strong>Энергоячейка №${found.mod.number} получена! Отсек «${found.mod.location}» восстановлен — открыт доступ к следующему отсеку!</strong>`;
+        }
         showFeedback(taskId, true, `✅ <strong>Все автотесты пройдены!</strong> Отличное решение.${bonusMsg}`);
       } else {
         showFeedback(taskId, false, `❌ <strong>Есть проблема:</strong> ${escapeHtml(res.error)}`);
