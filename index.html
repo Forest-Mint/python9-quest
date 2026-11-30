@@ -27,6 +27,7 @@
     body {
       background: radial-gradient(circle at top right, #1e1b4b 0%, #0f172a 45%, #020617 100%);
       min-height: 100vh;
+      overflow-x: hidden;
     }
     .code-editor {
       tab-size: 4;
@@ -45,12 +46,49 @@
     .animate-fade {
       animation: fadeIn 0.25s ease-out;
     }
+    /* Неоновое свечение для активных энергоячеек */
+    .cell-glow {
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.55), inset 0 0 8px rgba(52, 211, 153, 0.25);
+    }
+    /* Слой звёздного неба позади интерфейса */
+    #starfield {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.65;
+    }
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+    /* Анимация всплывающего уведомления (Toast) */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter {
+      animation: toastIn 0.25s ease-out forwards;
+    }
   </style>
 </head>
 <body class="text-slate-100 font-sans antialiased selection:bg-cyan-500/30">
 
+  <!-- Космический фон со звёздами и слой конфетти -->
+  <canvas id="starfield"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Контейнер для всплывающих уведомлений (Toast) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+
   <!-- ==================== ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ ==================== -->
-  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md">
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md">
     <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <!-- Логотип / возврат на карту -->
       <button onclick="showMap()" class="flex items-center gap-2.5 text-left group">
@@ -61,11 +99,11 @@
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">
             Станция Питон-9
           </h1>
-          <p class="text-xs text-slate-400 mt-0.5">Python-квест • Полная версия v1.0</p>
+          <p class="text-xs text-slate-400 mt-0.5">Python-квест • v1.1</p>
         </div>
       </button>
 
-      <!-- Индикаторы статуса: Pyodide, XP и кнопка сброса -->
+      <!-- Индикаторы статуса: Pyodide, XP и кнопка на карту -->
       <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
         <!-- Статус движка Python (Pyodide) -->
         <div id="pyodide-badge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-300 border border-amber-500/30">
@@ -87,14 +125,14 @@
   </header>
 
   <!-- ==================== ОСНОВНОЙ КОНТЕЙНЕР ==================== -->
-  <main class="max-w-5xl mx-auto px-4 py-6 sm:py-8">
+  <main class="relative z-10 max-w-5xl mx-auto px-4 py-6 sm:py-8">
 
     <!-- ЭКРАН 1: КАРТА СТАНЦИИ -->
     <section id="view-map" class="animate-fade space-y-6">
       <!-- Приветственный баннер сюжета -->
-      <div class="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/70 border border-slate-800 p-5 sm:p-7 shadow-xl">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div class="space-y-2 max-w-2xl">
+      <div class="rounded-2xl bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-indigo-950/75 border border-slate-800/90 p-5 sm:p-7 shadow-2xl backdrop-blur-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div class="space-y-2.5 max-w-2xl">
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
               📡 Экстренный сигнал бортового ИИ
             </span>
@@ -105,16 +143,30 @@
               После магнитной бури 5 отсеков «Питон-9» перешли в аварийный режим. Проходи брифинги, ставь эксперименты в терминале и чини модули, чтобы собрать энергоячейки и восстановить ядро ИИ.
             </p>
           </div>
-          <!-- Общий прогресс -->
-          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 min-w-[200px]">
-            <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
-              <span>Прогресс миссии</span>
-              <span id="overall-percent" class="font-bold text-cyan-400">0%</span>
+
+          <!-- Общий прогресс и энергоячейки -->
+          <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-4 min-w-[230px] space-y-3">
+            <div>
+              <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+                <span>Прогресс миссии</span>
+                <span id="overall-percent" class="font-bold text-cyan-400">0%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="overall-bar" class="h-full bg-gradient-to-r from-cyan-400 to-indigo-500 transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <p id="overall-tasks" class="text-xs text-slate-400 mt-1.5">Выполнено задач: 0 / 26</p>
             </div>
-            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
-              <div id="overall-bar" class="h-full bg-gradient-to-r from-cyan-400 to-indigo-500 transition-all duration-500" style="width: 0%"></div>
+
+            <!-- Панель 5 энергоячеек станции -->
+            <div class="pt-2.5 border-t border-slate-800/80">
+              <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+                <span>Энергоячейки отсеков</span>
+                <span id="cells-count" class="font-bold text-emerald-400">0 / 5</span>
+              </div>
+              <div id="energy-cells-bar" class="grid grid-cols-5 gap-1.5">
+                <!-- Заполняется динамически -->
+              </div>
             </div>
-            <p id="overall-tasks" class="text-xs text-slate-400 mt-2">Выполнено задач: 0 / 5</p>
           </div>
         </div>
 
@@ -131,7 +183,7 @@
       </div>
 
       <!-- Баннер победы (появляется после прохождения финала) -->
-      <div id="victory-banner" class="hidden rounded-2xl bg-gradient-to-r from-emerald-950/80 via-cyan-950/70 to-indigo-950/80 border border-emerald-500/50 p-5 sm:p-6 shadow-xl">
+      <div id="victory-banner" class="hidden rounded-2xl bg-gradient-to-r from-emerald-950/85 via-cyan-950/75 to-indigo-950/85 border border-emerald-500/50 p-5 sm:p-6 shadow-xl">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="space-y-1">
             <h3 class="text-xl font-extrabold text-emerald-300">🏆 Миссия выполнена! Станция «Питон-9» спасена!</h3>
@@ -159,7 +211,7 @@
     <!-- ЭКРАН 2: ВНУТРИ МОДУЛЯ -->
     <section id="view-module" class="hidden animate-fade space-y-5">
       <!-- Заголовок модуля -->
-      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 backdrop-blur-sm">
         <div>
           <div class="flex items-center gap-2 text-xs font-semibold text-cyan-400 mb-1">
             <span id="mod-badge">ОТСЕК 1</span>
@@ -199,12 +251,11 @@
   </main>
 
   <!-- ==================== МОДАЛЬНОЕ ОКНО СБРОСА ПРОГРЕССА ==================== -->
-  <!-- Используем кастомное окно вместо запрещённого confirm() -->
   <div id="reset-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl animate-fade">
       <h3 class="text-lg font-bold text-white">Сбросить весь прогресс?</h3>
       <p class="text-sm text-slate-300">
-        Все выполненные задания, очки XP и собранные энергоячейки будут удалены из памяти браузера (<code class="text-cyan-300">localStorage</code>).
+        Все выполненные задания, очки XP, черновики лаборатории и собранные энергоячейки будут удалены из памяти браузера (<code class="text-cyan-300">localStorage</code>).
       </p>
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
@@ -218,10 +269,6 @@
   </div>
 
   <!-- ==================== ДАННЫЕ КУРСА (ОТДЕЛЕНЫ ОТ ЛОГИКИ) ==================== -->
-  <!--
-    Хранение содержания задач в чистом JSON-формате отдельно от кода интерфейса.
-    В репозитории GitHub этот блок можно легко вынести в отдельный файл data/course.json.
-  -->
   <script id="course-data" type="application/json">
   {
     "courseTitle": "Станция Питон-9",
@@ -258,7 +305,7 @@
           }
         ],
         "lab": {
-          "description": "Поэкспериментируй с настоящим Python прямо в браузере! Меняй значения, нажимай на готовые пресеты и запускай код.",
+          "description": "Поэкспериментируй с настоящим Python прямо в браузере! Меняй значения, переключай готовые примеры и запускай код (можно через Ctrl+Enter).",
           "defaultCode": "energy = 120\nshield = 35.5\nsector = \"Шлюз-1\"\n\nprint(\"Сектор:\", sector)\nprint(\"Целых блоков по 50:\", energy // 50)\nprint(\"Остаток энергии:\", energy % 50)\nprint(\"Тип shield:\", type(shield))",
           "presets": [
             {
@@ -280,6 +327,7 @@
             "id": "m1_t1",
             "type": "predict_dynamic",
             "generator": "m1_divmod",
+            "placeholder": "Два числа через пробел (например: 3 2)",
             "xp": 20,
             "title": "Задание 1. Распределение энергоячеек",
             "badge": "Предсказание вывода • Динамические числа",
@@ -382,7 +430,7 @@
           }
         ],
         "lab": {
-          "description": "Поменяй значения temp, pressure и shield_on, чтобы увидеть, какая ветка if/elif/else сработает.",
+          "description": "Поменяй значения temp и shield_on, чтобы увидеть, какая ветка if/elif/else сработает.",
           "defaultCode": "temp = 65\nshield_on = True\n\nif temp > 80 and not shield_on:\n    print(\"АВАРИЯ: перегрев без щита!\")\nelif temp > 60:\n    print(\"ВНИМАНИЕ: включено охлаждение\")\nelse:\n    print(\"ШТАТНО\")",
           "presets": [
             {
@@ -404,6 +452,8 @@
             "id": "m2_t1",
             "type": "predict_dynamic",
             "generator": "m2_conditions",
+            "placeholder": "Введи одно слово (например: STATUS)",
+            "caseInsensitive": true,
             "xp": 20,
             "title": "Задание 1. Диагностика реактора",
             "badge": "Предсказание вывода • Динамические числа",
@@ -532,6 +582,7 @@
             "id": "m3_t1",
             "type": "predict_dynamic",
             "generator": "m3_range_sum",
+            "placeholder": "Введи одно целое число",
             "xp": 20,
             "title": "Задание 1. Сумма импульсов генератора",
             "badge": "Предсказание вывода • Динамические числа",
@@ -658,6 +709,7 @@
             "id": "m4_t1",
             "type": "predict_dynamic",
             "generator": "m4_slice_index",
+            "placeholder": "Два числа через пробел (например: 10 20)",
             "xp": 20,
             "title": "Задание 1. Индексы контейнеров",
             "badge": "Предсказание вывода • Динамические числа",
@@ -785,6 +837,7 @@
             "id": "m5_t1",
             "type": "predict_dynamic",
             "generator": "m5_recursion_trace",
+            "placeholder": "Введи одно целое число",
             "xp": 25,
             "title": "Задание 1. Трассировка рекурсии",
             "badge": "Предсказание вывода • Рекурсия • Динамические числа",
@@ -884,7 +937,7 @@
           "xp": 100,
           "title": "Финальное испытание: Перезапуск бортового ИИ",
           "badge": "Главный босс курса • Все 5 тем Python",
-          "prompt": "Напиши функцию diagnose_station(readings), которая принимает список показаний датчиков (там могут быть как числа int, так и строки вроде \"45\"):\n1) Преобразуй каждый элемент списка в целое число int().\n2) Игнорируй ошибочные отрицательные значения (< 0).\n3) Посчитай сумму всех корректных (>= 0) показаний.\n4) Верни (через return) итоговый статус:\n   • если сумма >= 200 → \"ГОТОВ\"\n   • если сумма от 100 до 199 включительно → \"ПРОВЕРКА\"\n   • если сумма < 100 → \"АВАРИЯ\"\nАвтотесты проверят 4 разных сценария — подойдёт любое корректное решение!",
+          "prompt": "Напиши функцию diagnose_station(readings), которая принимает список показаний датчиков (там могут быть как числа int, так и строки вроде \"45\"):\n1) Преобразуй каждый элемент списка в целое число int().\n2) Игнорируй ошибочные отрицательные значения (< 0).\n3) Посчитай сумму всех корректных (>= 0) показаний.\n4) Верни (через return) итоговый статус:\n   • если сумма >= 200 → \"ГОТОВ\"\n   • если сумма от 100 до 199 включительно → \"ПРОВЕРКА\"\n   • если сумма < 100 → \"АВАРИЯ\"\nАвтотесты проверят 5 разных сценариев — подойдёт любое корректное решение!",
           "starterCode": "def diagnose_station(readings):\n    total = 0\n    # Напиши решение ниже:\n    \n    return \"АВАРИЯ\"\n\n# Проверка на примере:\nprint(diagnose_station([\"80\", 120, -15, \"25\"]))",
           "testScript": "assert diagnose_station(['80', 120, -15, '25']) == 'ГОТОВ', 'Тест 1 не пройден: 80 + 120 + 25 = 225 -> \"ГОТОВ\"'\nassert diagnose_station(['50', 60, -100, '10']) == 'ПРОВЕРКА', 'Тест 2 не пройден: 50 + 60 + 10 = 120 -> \"ПРОВЕРКА\"'\nassert diagnose_station([-10, -5, '40', 30]) == 'АВАРИЯ', 'Тест 3 не пройден: 40 + 30 = 70 -> \"АВАРИЯ\"'\nassert diagnose_station(['100', 0]) == 'ПРОВЕРКА', 'Тест 4 (граница 100) не пройден: 100 -> \"ПРОВЕРКА\"'\nassert diagnose_station(['100', '100']) == 'ГОТОВ', 'Тест 5 (граница 200) не пройден: 200 -> \"ГОТОВ\"'",
           "hint": "Внутри цикла for raw in readings: сделай val = int(raw). Если val >= 0: total += val. После цикла проверь total через if total >= 200: return 'ГОТОВ', elif total >= 100: return 'ПРОВЕРКА', else: return 'АВАРИЯ'."
@@ -902,32 +955,35 @@
     const STORAGE_KEY = 'python9_quest_progress_v1';
     const COURSE_DATA = JSON.parse(document.getElementById('course-data').textContent);
 
-    // Состояние игрока по умолчанию
     const defaultState = {
-      completedTasks: [], // массив id выполненных заданий, например ['m1_t1', 'm1_boss']
+      completedTasks: [],
       xp: 0,
       freeMode: false,
       currentModuleId: null,
-      currentTab: 'theory'
+      currentTab: 'theory',
+      labDrafts: {} // { m1: { code, activePreset: -1, output, outputStatus } }
     };
 
     let appState = loadState();
     let pyodideInstance = null;
     let pyodideLoading = false;
 
-    // Хранилище динамически сгенерированных задач для текущей сессии
     const dynamicTaskCache = {};
-    // Состояние выбранных строк/ответов для интерактивных механик
     const uiTaskState = {};
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { ...defaultState };
-        return { ...defaultState, ...JSON.parse(raw) };
+        if (!raw) return { ...defaultState, labDrafts: {} };
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaultState,
+          ...parsed,
+          labDrafts: parsed.labDrafts || {}
+        };
       } catch (err) {
         console.error('Ошибка чтения localStorage:', err);
-        return { ...defaultState };
+        return { ...defaultState, labDrafts: {} };
       }
     }
 
@@ -945,6 +1001,10 @@
         appState.completedTasks.push(taskId);
         appState.xp += xpReward;
         saveState();
+        showToast(`+${xpReward} XP! Задание выполнено`, 'success');
+        if (taskId.endsWith('boss')) {
+          launchConfetti();
+        }
       }
     }
 
@@ -953,7 +1013,131 @@
     }
 
     // =========================================================================
-    // 2. ИНИЦИАЛИЗАЦИЯ PYODIDE (РЕАЛЬНЫЙ PYTHON В БРАУЗЕРЕ)
+    // 2. ВИЗУАЛЬНЫЕ ЭФФЕКТЫ: ЗВЁЗДНОЕ НЕБО, TOAST И КОНФЕТТИ
+    // =========================================================================
+    function initStarfield() {
+      const canvas = document.getElementById('starfield');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const count = Math.min(110, Math.floor((canvas.width * canvas.height) / 14000));
+        stars = Array.from({ length: count }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.4 + 0.4,
+          alpha: Math.random() * 0.7 + 0.2,
+          speed: Math.random() * 0.015 + 0.005,
+          phase: Math.random() * Math.PI * 2
+        }));
+      }
+
+      resize();
+      window.addEventListener('resize', resize);
+
+      let t = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        t += 1;
+        for (const s of stars) {
+          const twinkle = 0.45 + 0.55 * Math.sin(t * s.speed + s.phase);
+          ctx.fillStyle = `rgba(186, 230, 253, ${s.alpha * twinkle})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const styles = type === 'success'
+        ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
+        : 'bg-slate-900/95 border-cyan-500/50 text-cyan-200';
+      toast.className = `toast-enter pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-semibold backdrop-blur-md ${styles}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#22d3ee', '#34d399', '#818cf8', '#fbbf24', '#f472b6'];
+      const particles = Array.from({ length: 75 }, () => ({
+        x: canvas.width * (0.2 + Math.random() * 0.6),
+        y: canvas.height * 0.35,
+        vx: (Math.random() - 0.5) * 10,
+        vy: Math.random() * -10 - 3,
+        size: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 12,
+        life: 95 + Math.random() * 30
+      }));
+
+      function step() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        for (const p of particles) {
+          if (p.life <= 0) continue;
+          alive = true;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.25;
+          p.rot += p.vrot;
+          p.life -= 1;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.globalAlpha = Math.min(1, p.life / 25);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        }
+        if (alive) {
+          requestAnimationFrame(step);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      step();
+    }
+
+    // Удобство в редакторах Python: Tab вставляет 4 пробела, Ctrl+Enter запускает код
+    function handleCodeEditorKeydown(event, onRunCallback) {
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        const el = event.target;
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+        el.value = el.value.substring(0, start) + '    ' + el.value.substring(end);
+        el.selectionStart = el.selectionEnd = start + 4;
+        el.dispatchEvent(new Event('input'));
+      } else if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && onRunCallback) {
+        event.preventDefault();
+        onRunCallback();
+      }
+    }
+
+    // =========================================================================
+    // 3. ИНИЦИАЛИЗАЦИЯ PYODIDE (РЕАЛЬНЫЙ PYTHON В БРАУЗЕРЕ)
     // =========================================================================
     async function initPyodide() {
       if (pyodideInstance || pyodideLoading) return;
@@ -963,7 +1147,6 @@
       const text = document.getElementById('pyodide-text');
 
       try {
-        // Динамически подгружаем скрипт Pyodide с официального CDN
         await new Promise((resolve, reject) => {
           const script = document.createElement('script');
           script.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
@@ -986,10 +1169,6 @@
       }
     }
 
-    /**
-     * Безопасный запуск пользовательского Python-кода в изолированном пространстве имён.
-     * Перехватывает stdout (print) и при необходимости прогоняет автотесты (testScript).
-     */
     async function runPythonCode(userCode, testScript = null) {
       if (!pyodideInstance) {
         return {
@@ -999,12 +1178,11 @@
         };
       }
 
-      // Передаём код в Python через глобальные переменные-обёртки, чтобы избежать проблем с экранированием кавычек
       pyodideInstance.globals.set('_user_code_str', userCode);
       pyodideInstance.globals.set('_test_code_str', testScript || '');
 
       const wrapper = `
-import sys, io, traceback
+import sys, io
 
 _buf = io.StringIO()
 _old_stdout = sys.stdout
@@ -1028,7 +1206,6 @@ except AssertionError as e:
     _result_error = f"Проверка не пройдена: {e}"
 except Exception as e:
     _result_ok = False
-    # Форматируем понятную ошибку Python без лишних системных строк
     _result_error = f"{type(e).__name__}: {e}"
 finally:
     sys.stdout = _old_stdout
@@ -1048,12 +1225,11 @@ finally:
     }
 
     // =========================================================================
-    // 3. ГЕНЕРАТОРЫ ДИНАМИЧЕСКИХ ЗАДАНИЙ (разные числа при повторе)
+    // 4. ГЕНЕРАТОРЫ ДИНАМИЧЕСКИХ ЗАДАНИЙ
     // =========================================================================
     function generateDynamicTask(task) {
       if (task.generator === 'm1_divmod') {
-        // Генерируем случайные числа, чтобы при повторном прохождении задача обновлялась
-        const slots = Math.floor(Math.random() * 5) + 4; // от 4 до 8
+        const slots = Math.floor(Math.random() * 5) + 4;
         const batteries = slots * (Math.floor(Math.random() * 4) + 2) + (Math.floor(Math.random() * (slots - 1)) + 1);
         const full = Math.floor(batteries / slots);
         const rem = batteries % slots;
@@ -1068,7 +1244,7 @@ finally:
       }
 
       if (task.generator === 'm2_conditions') {
-        const temp = (Math.floor(Math.random() * 9) + 3) * 10; // 30..110
+        const temp = (Math.floor(Math.random() * 9) + 3) * 10;
         const shield = Math.random() > 0.5;
         let expected = 'OK';
         let reason = '';
@@ -1092,9 +1268,9 @@ finally:
       }
 
       if (task.generator === 'm3_range_sum') {
-        const start = Math.floor(Math.random() * 3) + 1; // 1..3
-        const step = Math.floor(Math.random() * 2) + 2;  // 2..3
-        const count = Math.floor(Math.random() * 3) + 3; // 3..5 чисел
+        const start = Math.floor(Math.random() * 3) + 1;
+        const step = Math.floor(Math.random() * 2) + 2;
+        const count = Math.floor(Math.random() * 3) + 3;
         const stop = start + step * count;
         const nums = [];
         let sum = 0;
@@ -1126,7 +1302,7 @@ finally:
       }
 
       if (task.generator === 'm5_recursion_trace') {
-        const n = Math.floor(Math.random() * 4) + 3; // 3..6
+        const n = Math.floor(Math.random() * 4) + 3;
         const sum = (n * (n + 1)) / 2;
         const chain = [];
         for (let k = n; k >= 1; k--) chain.push(k);
@@ -1143,16 +1319,14 @@ finally:
     }
 
     // =========================================================================
-    // 4. НАВИГАЦИЯ И РЕНДЕР КАРТЫ СТАНЦИИ
+    // 5. НАВИГАЦИЯ И РЕНДЕР КАРТЫ СТАНЦИИ
     // =========================================================================
     function isModuleUnlocked(mod) {
       if (appState.freeMode) return true;
       if (mod.number === 1) return true;
       if (mod.id === 'final') {
-        // Финал открывается после прохождения боссов всех 5 отсеков
         return ['m1_boss', 'm2_boss', 'm3_boss', 'm4_boss', 'm5_boss'].every(id => isTaskDone(id));
       }
-      // Отсек N открывается после победы над боссом отсека N-1
       const prevMod = COURSE_DATA.modules.find(m => m.number === mod.number - 1);
       return prevMod && prevMod.boss ? isTaskDone(prevMod.boss.id) : true;
     }
@@ -1161,7 +1335,6 @@ finally:
       document.getElementById('xp-display').textContent = appState.xp;
       document.getElementById('toggle-free-mode').checked = appState.freeMode;
 
-      // Считаем общий прогресс по доступным задачам
       let totalTasks = 0;
       COURSE_DATA.modules.forEach(m => {
         if (m.status === 'ready') {
@@ -1175,13 +1348,32 @@ finally:
       document.getElementById('overall-bar').style.width = `${pct}%`;
       document.getElementById('overall-tasks').textContent = `Выполнено задач: ${doneCount} / ${totalTasks}`;
 
+      // Отрисовка 5 неоновых энергоячеек
+      const cellsBar = document.getElementById('energy-cells-bar');
+      const cellsCountEl = document.getElementById('cells-count');
+      if (cellsBar && cellsCountEl) {
+        const bossIds = ['m1_boss', 'm2_boss', 'm3_boss', 'm4_boss', 'm5_boss'];
+        let collected = 0;
+        cellsBar.innerHTML = bossIds.map((id, i) => {
+          const active = isTaskDone(id);
+          if (active) collected += 1;
+          return `
+            <div title="Энергоячейка Отсека ${i + 1}: ${active ? 'получена' : 'не получена'}"
+              class="h-7 rounded-lg flex items-center justify-center text-xs font-bold border transition-all duration-300 ${
+                active
+                  ? 'bg-emerald-500/25 border-emerald-400 text-emerald-300 cell-glow'
+                  : 'bg-slate-900 border-slate-800 text-slate-600'
+              }">
+              ${active ? '🔋' : i + 1}
+            </div>
+          `;
+        }).join('');
+        cellsCountEl.textContent = `${collected} / 5`;
+      }
+
       const victoryBanner = document.getElementById('victory-banner');
       if (victoryBanner) {
-        if (isTaskDone('final_boss')) {
-          victoryBanner.classList.remove('hidden');
-        } else {
-          victoryBanner.classList.add('hidden');
-        }
+        victoryBanner.classList.toggle('hidden', !isTaskDone('final_boss'));
       }
     }
 
@@ -1217,10 +1409,10 @@ finally:
         }
 
         const card = document.createElement('div');
-        card.className = `rounded-2xl p-5 border flex flex-col justify-between gap-4 transition ${
+        card.className = `rounded-2xl p-5 border flex flex-col justify-between gap-4 transition backdrop-blur-sm ${
           unlocked
-            ? 'bg-slate-900/90 border-slate-700/80 hover:border-cyan-500/60 hover:shadow-lg hover:shadow-cyan-500/10'
-            : 'bg-slate-900/40 border-slate-800/60 opacity-65'
+            ? 'bg-slate-900/90 border-slate-700/80 hover:border-cyan-500/60 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-cyan-500/10'
+            : 'bg-slate-900/45 border-slate-800/60 opacity-65'
         }`;
 
         const lockedHint = mod.id === 'final'
@@ -1261,7 +1453,7 @@ finally:
     }
 
     // =========================================================================
-    // 5. ЭКРАН МОДУЛЯ И ВКЛАДКИ
+    // 6. ЭКРАН МОДУЛЯ И ВКЛАДКИ
     // =========================================================================
     function openModule(moduleId, tab = 'theory') {
       const mod = COURSE_DATA.modules.find(m => m.id === moduleId);
@@ -1280,7 +1472,6 @@ finally:
       document.getElementById('mod-title').textContent = `${mod.icon} ${mod.location}`;
       document.getElementById('mod-story').textContent = mod.story;
 
-      // Для финального испытания скрываем вкладки «Лаборатория» и «Задания отсека»
       const hasLab = Boolean(mod.lab);
       const hasTasks = Array.isArray(mod.tasks) && mod.tasks.length > 0;
       document.getElementById('tab-btn-lab').classList.toggle('hidden', !hasLab);
@@ -1308,14 +1499,12 @@ finally:
       const mod = COURSE_DATA.modules.find(m => m.id === appState.currentModuleId);
       if (!mod) return;
 
-      // Если для модуля нет лаборатории или обычных заданий (как в финале), остаёмся на брифинге
       if (tabName === 'lab' && !mod.lab) tabName = 'theory';
       if (tabName === 'tasks' && (!mod.tasks || mod.tasks.length === 0)) tabName = 'theory';
 
       appState.currentTab = tabName;
       saveState();
 
-      // Подсветка активной вкладки с сохранением скрытия лишних вкладок в финале
       ['theory', 'lab', 'tasks', 'boss'].forEach(t => {
         const btn = document.getElementById(`tab-btn-${t}`);
         if (!btn) return;
@@ -1340,8 +1529,8 @@ finally:
       mod.theory.forEach(block => {
         const card = document.createElement('div');
         card.className = block.isWarning
-          ? 'rounded-2xl bg-amber-950/30 border border-amber-500/40 p-5 space-y-3'
-          : 'rounded-2xl bg-slate-900/80 border border-slate-800 p-5 space-y-3';
+          ? 'rounded-2xl bg-amber-950/35 border border-amber-500/40 p-5 space-y-3 backdrop-blur-sm'
+          : 'rounded-2xl bg-slate-900/85 border border-slate-800 p-5 space-y-3 backdrop-blur-sm';
 
         card.innerHTML = `
           <h3 class="text-base sm:text-lg font-bold ${block.isWarning ? 'text-amber-300' : 'text-white'}">${block.title}</h3>
@@ -1363,16 +1552,50 @@ finally:
       container.appendChild(nextBtn);
     }
 
-    // --- ВКЛАДКА 2: ЛАБОРАТОРИЯ PYTHON (PYODIDE) ---
-    function renderLabTab(mod, container) {
-      const card = document.createElement('div');
-      card.className = 'rounded-2xl bg-slate-900/90 border border-slate-800 p-5 space-y-4';
+    // --- ВКЛАДКА 2: ЛАБОРАТОРИЯ PYTHON (С ПАМЯТЬЮ И КНОПКОЙ БАЗОВОГО ПРИМЕРА) ---
+    function getLabDraft(mod) {
+      if (!appState.labDrafts[mod.id]) {
+        appState.labDrafts[mod.id] = {
+          code: mod.lab.defaultCode,
+          activePreset: -1, // -1 означает «Базовый пример»
+          output: 'Нажми «Запустить Python» (или Ctrl+Enter), чтобы увидеть результат...',
+          outputStatus: 'idle'
+        };
+      }
+      return appState.labDrafts[mod.id];
+    }
 
-      const presetsHtml = mod.lab.presets.map((p, idx) => `
-        <button onclick="loadLabPreset(${idx})" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition">
-          ${p.label}
+    function renderLabTab(mod, container) {
+      const draft = getLabDraft(mod);
+      const card = document.createElement('div');
+      card.className = 'rounded-2xl bg-slate-900/90 border border-slate-800 p-5 space-y-4 backdrop-blur-sm';
+
+      const baseActive = draft.activePreset === -1;
+      const baseBtnClass = baseActive
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 border border-cyan-400 shadow-sm transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition';
+
+      const presetsHtml = `
+        <button id="lab-preset--1" onclick="loadLabPreset(-1)" class="${baseBtnClass}">
+          🧪 Базовый пример
         </button>
-      `).join('');
+      ` + mod.lab.presets.map((p, idx) => {
+        const isActive = draft.activePreset === idx;
+        const cls = isActive
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 border border-cyan-400 shadow-sm transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition';
+        return `
+          <button id="lab-preset-${idx}" onclick="loadLabPreset(${idx})" class="${cls}">
+            ${p.label}
+          </button>
+        `;
+      }).join('');
+
+      const outColor = draft.outputStatus === 'ok'
+        ? 'text-emerald-300'
+        : draft.outputStatus === 'err'
+          ? 'text-rose-400'
+          : 'text-slate-300';
 
       card.innerHTML = `
         <div>
@@ -1386,8 +1609,14 @@ finally:
         </div>
 
         <div class="space-y-2">
-          <label for="lab-editor" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Редактор Python</label>
-          <textarea id="lab-editor" rows="8" spellcheck="false" class="code-editor w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:outline-none p-4 font-mono text-sm text-cyan-100 leading-relaxed">${escapeHtml(mod.lab.defaultCode)}</textarea>
+          <div class="flex items-center justify-between">
+            <label for="lab-editor" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Редактор Python</label>
+            <span class="text-[11px] text-slate-500">Tab — отступ • Ctrl+Enter — запуск • Код сохраняется автоматически</span>
+          </div>
+          <textarea id="lab-editor" rows="8" spellcheck="false"
+            oninput="saveLabDraftCode(this.value)"
+            onkeydown="handleCodeEditorKeydown(event, executeLabCode)"
+            class="code-editor w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:outline-none p-4 font-mono text-sm text-cyan-100 leading-relaxed">${escapeHtml(draft.code)}</textarea>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
@@ -1401,37 +1630,64 @@ finally:
 
         <div class="rounded-xl bg-slate-950 border border-slate-800 p-4">
           <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Вывод консоли</div>
-          <pre id="lab-output" class="font-mono text-sm text-slate-300 whitespace-pre-wrap min-h-[48px]">Нажми «Запустить Python», чтобы увидеть результат...</pre>
+          <pre id="lab-output" class="font-mono text-sm ${outColor} whitespace-pre-wrap min-h-[48px]">${escapeHtml(draft.output)}</pre>
         </div>
       `;
       container.appendChild(card);
     }
 
+    function saveLabDraftCode(val) {
+      const mod = COURSE_DATA.modules.find(m => m.id === appState.currentModuleId);
+      if (!mod || !mod.lab) return;
+      const draft = getLabDraft(mod);
+      draft.code = val;
+      saveState();
+    }
+
     function loadLabPreset(idx) {
       const mod = COURSE_DATA.modules.find(m => m.id === appState.currentModuleId);
-      const editor = document.getElementById('lab-editor');
-      if (mod && editor && mod.lab.presets[idx]) {
-        editor.value = mod.lab.presets[idx].code;
-      }
+      if (!mod || !mod.lab) return;
+      const draft = getLabDraft(mod);
+      draft.activePreset = idx;
+      draft.code = idx === -1 ? mod.lab.defaultCode : mod.lab.presets[idx].code;
+      draft.output = 'Нажми «Запустить Python» (или Ctrl+Enter), чтобы увидеть результат...';
+      draft.outputStatus = 'idle';
+      saveState();
+
+      // Перерисовываем вкладку лаборатории, чтобы обновить редактор, вывод и подсветку кнопок
+      const container = document.getElementById('tab-content');
+      container.innerHTML = '';
+      renderLabTab(mod, container);
     }
 
     async function executeLabCode() {
+      const mod = COURSE_DATA.modules.find(m => m.id === appState.currentModuleId);
       const editor = document.getElementById('lab-editor');
       const out = document.getElementById('lab-output');
+      if (!mod || !editor || !out) return;
+
       out.className = 'font-mono text-sm text-amber-300 whitespace-pre-wrap min-h-[48px]';
       out.textContent = 'Выполняется...';
 
       const res = await runPythonCode(editor.value);
+      const draft = getLabDraft(mod);
+      draft.code = editor.value;
+
       if (res.ok) {
+        draft.output = res.stdout.trim() ? res.stdout : '(Код выполнился без ошибок, вывод пустой)';
+        draft.outputStatus = 'ok';
         out.className = 'font-mono text-sm text-emerald-300 whitespace-pre-wrap min-h-[48px]';
-        out.textContent = res.stdout.trim() ? res.stdout : '(Код выполнился без ошибок, вывод пустой)';
+        out.textContent = draft.output;
       } else {
+        draft.output = (res.stdout ? res.stdout + '\n' : '') + '❌ ' + res.error;
+        draft.outputStatus = 'err';
         out.className = 'font-mono text-sm text-rose-400 whitespace-pre-wrap min-h-[48px]';
-        out.textContent = (res.stdout ? res.stdout + '\n' : '') + '❌ ' + res.error;
+        out.textContent = draft.output;
       }
+      saveState();
     }
 
-    // --- ВКЛАДКА 3: ЗАДАНИЯ ОТСЕКА (4 МЕХАНИКИ) ---
+    // --- ВКЛАДКА 3: ЗАДАНИЯ ОТСЕКА ---
     function renderTasksTab(mod, container) {
       mod.tasks.forEach(task => {
         container.appendChild(buildTaskCard(task, mod));
@@ -1441,7 +1697,7 @@ finally:
     // --- ВКЛАДКА 4: КОНТРОЛЬНАЯ ТОЧКА (БОСС) ---
     function renderBossTab(mod, container) {
       const intro = document.createElement('div');
-      intro.className = 'rounded-2xl bg-indigo-950/40 border border-indigo-500/40 p-4 text-sm text-indigo-200';
+      intro.className = 'rounded-2xl bg-indigo-950/45 border border-indigo-500/40 p-4 text-sm text-indigo-200 backdrop-blur-sm';
       intro.innerHTML = mod.id === 'final'
         ? '🏆 <strong>Главное испытание курса:</strong> напиши комплексную функцию на Python, чтобы полностью перезапустить бортовой ИИ станции «Питон-9».'
         : `⚡ <strong>Финальная проверка отсека:</strong> реши задачу ниже с помощью реального Python, чтобы восстановить питание и получить Энергоячейку №${mod.number}.`;
@@ -1450,17 +1706,16 @@ finally:
     }
 
     // =========================================================================
-    // 6. УНИВЕРСАЛЬНЫЙ РЕНДЕР КАРТОЧКИ ЗАДАНИЯ (4 МЕХАНИКИ)
+    // 7. УНИВЕРСАЛЬНЫЙ РЕНДЕР КАРТОЧКИ ЗАДАНИЯ (4 МЕХАНИКИ)
     // =========================================================================
     function buildTaskCard(task, mod) {
       const done = isTaskDone(task.id);
       const card = document.createElement('div');
       card.id = `card-${task.id}`;
-      card.className = `rounded-2xl p-5 border space-y-4 transition ${
-        done ? 'bg-emerald-950/20 border-emerald-500/40' : 'bg-slate-900/90 border-slate-800'
+      card.className = `rounded-2xl p-5 border space-y-4 transition backdrop-blur-sm ${
+        done ? 'bg-emerald-950/25 border-emerald-500/40' : 'bg-slate-900/90 border-slate-800'
       }`;
 
-      // Шапка задания
       const headerHtml = `
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -1478,12 +1733,12 @@ finally:
         <p class="text-sm text-slate-300 whitespace-pre-line leading-relaxed">${task.prompt}</p>
       `;
 
-      // Интерактивная часть зависит от типа механики
       let bodyHtml = '';
 
       // МЕХАНИКА 1: Предсказание вывода с динамическими числами
       if (task.type === 'predict_dynamic') {
         const dyn = dynamicTaskCache[task.id] || generateDynamicTask(task);
+        const placeholderText = task.placeholder || 'Введи предполагаемый вывод';
         bodyHtml = `
           <div class="relative">
             <pre id="code-${task.id}" class="rounded-xl bg-slate-950 border border-slate-800 p-4 font-mono text-sm text-cyan-200 overflow-x-auto">${escapeHtml(dyn.code)}</pre>
@@ -1492,7 +1747,9 @@ finally:
             </button>
           </div>
           <div class="flex flex-col sm:flex-row gap-2">
-            <input id="input-${task.id}" type="text" placeholder="Например: 3 2" class="flex-1 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:outline-none px-4 py-2.5 font-mono text-sm text-white" />
+            <input id="input-${task.id}" type="text" placeholder="${escapeHtml(placeholderText)}"
+              onkeydown="if(event.key==='Enter') checkPredictDynamic('${task.id}')"
+              class="flex-1 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:outline-none px-4 py-2.5 font-mono text-sm text-white" />
             <button onclick="checkPredictDynamic('${task.id}')" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
               Проверить
             </button>
@@ -1500,7 +1757,7 @@ finally:
         `;
       }
 
-      // МЕХАНИКА 2: Поиск бага (клик по строке + выбор причины)
+      // МЕХАНИКА 2: Поиск бага
       if (task.type === 'bug_hunt') {
         if (!uiTaskState[task.id]) uiTaskState[task.id] = { selectedLine: null, selectedOpt: null };
         const linesHtml = task.codeLines.map((line, i) => `
@@ -1538,7 +1795,7 @@ finally:
         `;
       }
 
-      // МЕХАНИКА 3: Сборка кода из блоков (удобно с телефона и ПК)
+      // МЕХАНИКА 3: Сборка кода из блоков
       if (task.type === 'code_order') {
         if (!uiTaskState[task.id]) uiTaskState[task.id] = { order: [...task.initialOrder] };
         const order = uiTaskState[task.id].order;
@@ -1570,8 +1827,15 @@ finally:
       if (task.type === 'python_code') {
         const savedCode = (uiTaskState[task.id] && uiTaskState[task.id].code) || task.starterCode;
         bodyHtml = `
-          <textarea id="pycode-${task.id}" rows="7" spellcheck="false" oninput="saveDraftCode('${task.id}', this.value)"
-            class="code-editor w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:outline-none p-4 font-mono text-xs sm:text-sm text-cyan-100 leading-relaxed">${escapeHtml(savedCode)}</textarea>
+          <div class="space-y-1.5">
+            <div class="flex justify-end">
+              <span class="text-[11px] text-slate-500">Tab — 4 пробела • Ctrl+Enter — проверить</span>
+            </div>
+            <textarea id="pycode-${task.id}" rows="7" spellcheck="false"
+              oninput="saveDraftCode('${task.id}', this.value)"
+              onkeydown="handleCodeEditorKeydown(event, () => checkPythonCode('${task.id}'))"
+              class="code-editor w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:outline-none p-4 font-mono text-xs sm:text-sm text-cyan-100 leading-relaxed">${escapeHtml(savedCode)}</textarea>
+          </div>
           <div class="flex flex-wrap items-center gap-2">
             <button onclick="checkPythonCode('${task.id}')" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
               ▶ Запустить и проверить
@@ -1584,7 +1848,6 @@ finally:
         `;
       }
 
-      // Подсказка и блок обратной связи
       const footerHtml = `
         <div class="pt-1 space-y-2">
           <button onclick="toggleHint('${task.id}')" class="text-xs font-semibold text-amber-300 hover:text-amber-200 transition">
@@ -1602,7 +1865,7 @@ finally:
     }
 
     // =========================================================================
-    // 7. ОБРАБОТЧИКИ ПРОВЕРКИ ЗАДАНИЙ
+    // 8. ОБРАБОТЧИКИ ПРОВЕРКИ ЗАДАНИЙ
     // =========================================================================
     function findTaskById(taskId) {
       const mod = COURSE_DATA.modules.find(m => m.id === appState.currentModuleId);
@@ -1625,7 +1888,6 @@ finally:
       document.getElementById(`hint-${taskId}`).classList.toggle('hidden');
     }
 
-    // Проверка Механики 1 (Динамическое предсказание вывода)
     function regenerateDynamic(taskId) {
       const found = findTaskById(taskId);
       if (!found) return;
@@ -1645,7 +1907,11 @@ finally:
         return;
       }
 
-      if (userVal === dyn.expected) {
+      const isMatch = found.task.caseInsensitive
+        ? userVal.toUpperCase() === dyn.expected.toUpperCase()
+        : userVal === dyn.expected;
+
+      if (isMatch) {
         markTaskCompleted(taskId, found.task.xp);
         updateModuleProgressPill(found.mod);
         showFeedback(taskId, true, `✅ <strong>Верно!</strong> ${dyn.explanation}`);
@@ -1654,7 +1920,6 @@ finally:
       }
     }
 
-    // Проверка Механики 2 (Поиск бага)
     function selectBugLine(taskId, idx) {
       uiTaskState[taskId].selectedLine = idx;
       const found = findTaskById(taskId);
@@ -1690,13 +1955,12 @@ finally:
       }
     }
 
-    // Проверка Механики 3 (Сборка кода)
     function moveOrderLine(taskId, idx, dir) {
       const order = uiTaskState[taskId].order;
       const newIdx = idx + dir;
       if (newIdx < 0 || newIdx >= order.length) return;
       [order[idx], order[newIdx]] = [order[newIdx], order[idx]];
-      switchTab(appState.currentTab); // перерисовываем аккуратно
+      switchTab(appState.currentTab);
     }
 
     function checkCodeOrder(taskId) {
@@ -1713,7 +1977,6 @@ finally:
       }
     }
 
-    // Проверка Механики 4 (Реальный код Python в Pyodide)
     function saveDraftCode(taskId, val) {
       if (!uiTaskState[taskId]) uiTaskState[taskId] = {};
       uiTaskState[taskId].code = val;
@@ -1753,7 +2016,7 @@ finally:
     }
 
     // =========================================================================
-    // 8. УТИЛИТЫ И МОДАЛКА СБРОСА
+    // 9. УТИЛИТЫ И МОДАЛКА СБРОСА
     // =========================================================================
     function toggleFreeMode(enabled) {
       appState.freeMode = enabled;
@@ -1771,9 +2034,10 @@ finally:
 
     function confirmResetProgress() {
       localStorage.removeItem(STORAGE_KEY);
-      appState = { ...defaultState };
+      appState = { ...defaultState, labDrafts: {} };
       closeResetModal();
       showMap();
+      showToast('Прогресс полностью сброшен', 'info');
     }
 
     function escapeHtml(str) {
@@ -1784,12 +2048,12 @@ finally:
     }
 
     // =========================================================================
-    // 9. СТАРТ ПРИЛОЖЕНИЯ
+    // 10. СТАРТ ПРИЛОЖЕНИЯ
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
+      initStarfield();
       updateHeaderStats();
       showMap();
-      // Запускаем фоновую загрузку Python (Pyodide)
       initPyodide();
     });
   </script>
