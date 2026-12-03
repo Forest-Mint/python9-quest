@@ -76,6 +76,28 @@
     .toast-enter {
       animation: toastIn 0.25s ease-out forwards;
     }
+    /* Анимации для визуального монитора отсеков */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    .svg-spin-slow {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinSlow 9s linear infinite;
+    }
+    .svg-spin-reverse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinReverse 6s linear infinite;
+    }
+    .door-panel {
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
   </style>
 </head>
 <body class="text-slate-100 font-sans antialiased selection:bg-cyan-500/30">
@@ -227,6 +249,9 @@
           </span>
         </div>
       </div>
+
+      <!-- Интерактивный визуальный монитор состояния отсека -->
+      <div id="mod-visualizer" class="rounded-2xl bg-slate-950/85 border border-slate-800 p-4 sm:p-5 overflow-hidden shadow-xl backdrop-blur-sm"></div>
 
       <!-- Вкладки модуля: Теория | Лаборатория | Задания | Босс -->
       <div class="flex gap-2 overflow-x-auto pb-1">
@@ -967,6 +992,7 @@
     let appState = loadState();
     let pyodideInstance = null;
     let pyodideLoading = false;
+    let visualizerPreviewMode = false;
 
     const dynamicTaskCache = {};
     const uiTaskState = {};
@@ -1459,6 +1485,7 @@ finally:
       const mod = COURSE_DATA.modules.find(m => m.id === moduleId);
       if (!mod || mod.status !== 'ready' || !isModuleUnlocked(mod)) return;
 
+      visualizerPreviewMode = false;
       appState.currentModuleId = moduleId;
       appState.currentTab = tab;
       saveState();
@@ -1493,6 +1520,236 @@ finally:
       pill.className = done === allIds.length
         ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40'
         : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700';
+      renderModuleVisualizer(mod, done, allIds.length);
+    }
+
+    function toggleVisualizerPreview() {
+      visualizerPreviewMode = !visualizerPreviewMode;
+      const mod = COURSE_DATA.modules.find(m => m.id === appState.currentModuleId);
+      if (mod) updateModuleProgressPill(mod);
+    }
+
+    // Интерактивная SVG-визуализация состояния каждого отсека
+    function renderModuleVisualizer(mod, done, total) {
+      const box = document.getElementById('mod-visualizer');
+      if (!box) return;
+
+      const realRatio = total > 0 ? done / total : 0;
+      const ratio = visualizerPreviewMode ? 1 : realRatio;
+      const pct = Math.round(ratio * 100);
+      const isFixed = ratio >= 1;
+      const isMid = ratio > 0 && ratio < 1;
+
+      const dotColor = isFixed ? 'bg-emerald-400' : (isMid ? 'bg-amber-400 animate-pulse' : 'bg-rose-500 animate-pulse');
+      const accentHex = isFixed ? '#34d399' : (isMid ? '#fbbf24' : '#f43f5e');
+
+      let statusLabel = '';
+      let svgBody = '';
+
+      // ОТСЕК 1: Гермодверь шлюза (створки разъезжаются по мере решения задач)
+      if (mod.id === 'm1') {
+        statusLabel = isFixed ? 'ГЕРМОДВЕРЬ ОТКРЫТА — ПОТОК ДАННЫХ СТАБИЛЕН' : (isMid ? `РАЗБЛОКИРОВКА ШЛЮЗА (${pct}%)` : 'ШЛЮЗ ЗАБЛОКИРОВАН — СБОЙ ТИПОВ ДАННЫХ');
+        const slide = Math.round(ratio * 125);
+        const bolts = [0.25, 0.55, 0.85].map((th, i) => {
+          const unlocked = ratio >= th;
+          return `
+            <circle cx="${260 + i * 60}" cy="24" r="6" fill="${unlocked ? '#34d399' : '#f43f5e'}" />
+            <text x="${260 + i * 60}" y="42" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="monospace">Z-${i + 1}</text>
+          `;
+        }).join('');
+
+        svgBody = `
+          <defs>
+            <linearGradient id="corridorGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${isFixed ? '#064e3b' : '#0f172a'}" />
+              <stop offset="100%" stop-color="${isFixed ? '#0ea5e9' : '#1e293b'}" stop-opacity="0.35" />
+            </linearGradient>
+            <clipPath id="doorFrameClip">
+              <rect x="130" y="50" width="380" height="96" rx="8" />
+            </clipPath>
+          </defs>
+          <!-- Верхняя панель замков -->
+          <rect x="130" y="10" width="380" height="36" rx="8" fill="#0f172a" stroke="#1e293b" />
+          ${bolts}
+          <!-- Освещённый коридор за гермодверью -->
+          <rect x="130" y="50" width="380" height="96" rx="8" fill="url(#corridorGrad)" stroke="${accentHex}" stroke-width="1.5" />
+          <path d="M180 146 L245 78 L395 78 L460 146" fill="none" stroke="${isFixed ? '#34d399' : '#334155'}" stroke-width="1.5" opacity="0.7" />
+          <text x="320" y="104" text-anchor="middle" fill="${isFixed ? '#6ee7b7' : '#475569'}" font-size="14" font-weight="bold" font-family="monospace">
+            ${isFixed ? 'ПРОХОД ОТКРЫТ →' : 'СЕКТОР ЗАКРЫТ'}
+          </text>
+          <!-- Подвижные створки гермодвери -->
+          <g clip-path="url(#doorFrameClip)">
+            <g class="door-panel" style="transform: translateX(-${slide}px)">
+              <rect x="130" y="50" width="190" height="96" fill="#1e293b" stroke="#475569" stroke-width="2" />
+              <line x1="295" y1="58" x2="295" y2="138" stroke="${accentHex}" stroke-width="3" stroke-dasharray="8 6" />
+              <text x="215" y="102" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="monospace">GATE-L</text>
+            </g>
+            <g class="door-panel" style="transform: translateX(${slide}px)">
+              <rect x="320" y="50" width="190" height="96" fill="#1e293b" stroke="#475569" stroke-width="2" />
+              <line x1="345" y1="58" x2="345" y2="138" stroke="${accentHex}" stroke-width="3" stroke-dasharray="8 6" />
+              <text x="425" y="102" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="monospace">GATE-R</text>
+            </g>
+          </g>
+        `;
+      }
+
+      // ОТСЕК 2: Центр датчиков (стабилизация сигнала осциллографа и 3 шкал)
+      else if (mod.id === 'm2') {
+        statusLabel = isFixed ? 'ВСЕ ДАТЧИКИ СТАБИЛИЗИРОВАНЫ — ТРЕВОГА СНЯТА' : (isMid ? `КАЛИБРОВКА ДАТЧИКОВ (${pct}%)` : 'ХАОТИЧНЫЕ СРАБАТЫВАНИЯ ДАТЧИКОВ');
+        const pts = [];
+        for (let x = 30; x <= 390; x += 12) {
+          const norm = (x - 30) / 360;
+          const chaos = (1 - ratio) * 34 * Math.sin(x * 0.45) * Math.cos(x * 0.17);
+          const smooth = 16 * Math.sin(norm * Math.PI * 4);
+          const y = 84 + (isFixed ? smooth : chaos + smooth * ratio);
+          pts.push(`${x},${y.toFixed(1)}`);
+        }
+        const gauges = [
+          { name: 'TEMP', val: Math.round(92 - ratio * 52), ok: ratio >= 0.4 },
+          { name: 'O2', val: Math.round(28 + ratio * 67), ok: ratio >= 0.7 },
+          { name: 'SHLD', val: Math.round(15 + ratio * 85), ok: ratio >= 1 }
+        ].map((g, idx) => {
+          const gx = 435 + idx * 62;
+          const h = Math.max(12, Math.round((g.val / 100) * 84));
+          const col = g.ok ? '#34d399' : '#f43f5e';
+          return `
+            <rect x="${gx}" y="30" width="38" height="90" rx="6" fill="#0f172a" stroke="#334155" />
+            <rect x="${gx + 5}" y="${116 - h}" width="28" height="${h}" rx="4" fill="${col}" opacity="0.85" />
+            <text x="${gx + 19}" y="138" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="monospace">${g.name}</text>
+            <text x="${gx + 19}" y="22" text-anchor="middle" fill="${col}" font-size="10" font-weight="bold" font-family="monospace">${g.val}%</text>
+          `;
+        }).join('');
+
+        svgBody = `
+          <rect x="20" y="20" width="385" height="122" rx="10" fill="#020617" stroke="#1e293b" />
+          <line x1="20" y1="84" x2="405" y2="84" stroke="#1e293b" stroke-dasharray="4 4" />
+          <polyline points="${pts.join(' ')}" fill="none" stroke="${accentHex}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          <text x="34" y="38" fill="#64748b" font-size="10" font-family="monospace">SIGNAL: ${isFixed ? 'STABLE SINE' : 'NOISE DETECTED'}</text>
+          ${gauges}
+        `;
+      }
+
+      // ОТСЕК 3: Энергоблок (синхронизация реактора и заряд конденсаторов)
+      else if (mod.id === 'm3') {
+        statusLabel = isFixed ? 'РЕАКТОР СИНХРОНИЗИРОВАН — 100% МОЩНОСТИ' : (isMid ? `РАСКРУТКА ГЕНЕРАТОРА (${pct}%)` : 'СБОЙ ЦИКЛА — РЕАКТОР ПЕРЕГРУЖЕН');
+        const bars = [0, 1, 2, 3, 4].map(i => {
+          const lit = ratio >= (i + 1) / 5;
+          const bx = 270 + i * 68;
+          return `
+            <rect x="${bx}" y="36" width="52" height="86" rx="8" fill="#0f172a" stroke="${lit ? '#34d399' : '#334155'}" stroke-width="1.5" />
+            <rect x="${bx + 6}" y="${lit ? 44 : 102}" width="40" height="${lit ? 72 : 14}" rx="5" fill="${lit ? '#22d3ee' : '#334155'}" opacity="${lit ? 0.85 : 0.4}" />
+            <text x="${bx + 26}" y="138" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="monospace">C-${i + 1}</text>
+          `;
+        }).join('');
+
+        svgBody = `
+          <circle cx="130" cy="80" r="56" fill="#0f172a" stroke="#1e293b" stroke-width="2" />
+          <circle cx="130" cy="80" r="46" fill="none" stroke="${accentHex}" stroke-width="3" stroke-dasharray="18 10" class="${ratio > 0 ? 'svg-spin-slow' : ''}" />
+          <circle cx="130" cy="80" r="32" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="10 8" class="${isFixed ? 'svg-spin-reverse' : ''}" opacity="${ratio > 0 ? 0.9 : 0.3}" />
+          <circle cx="130" cy="80" r="18" fill="${accentHex}" opacity="0.25" />
+          <text x="130" y="84" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold" font-family="monospace">${pct}%</text>
+          ${bars}
+        `;
+      }
+
+      // ОТСЕК 4: Склад модулей (упорядочивание контейнеров-элементов списка)
+      else if (mod.id === 'm4') {
+        statusLabel = isFixed ? 'СКЛАД УПОРЯДОЧЕН — ИНДЕКСЫ [0..4] В НОРМЕ' : (isMid ? `СОРТИРОВКА КОНТЕЙНЕРОВ (${pct}%)` : 'ХАОС НА СКЛАДЕ — ОШИБКА ИНДЕКСАЦИИ');
+        const names = ['Ядро', 'Щит', 'Радар', 'Маяк', '100'];
+        const boxes = names.map((label, i) => {
+          const sorted = ratio >= (i + 1) / 5;
+          const x = 35 + i * 116;
+          const tilt = sorted ? 0 : (i % 2 === 0 ? -7 : 8);
+          const yOff = sorted ? 0 : (i % 2 === 0 ? -8 : 10);
+          return `
+            <g transform="translate(${x}, ${42 + yOff}) rotate(${tilt} 48 34)">
+              <rect x="0" y="0" width="96" height="68" rx="10" fill="${sorted ? '#064e3b' : '#1e1b2e'}" stroke="${sorted ? '#34d399' : '#f43f5e'}" stroke-width="1.8" />
+              <text x="48" y="24" text-anchor="middle" fill="${sorted ? '#6ee7b7' : '#fda4af'}" font-size="10" font-family="monospace">index [${i}]</text>
+              <text x="48" y="48" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="bold" font-family="monospace">${sorted ? label : 'ERR!'}</text>
+            </g>
+          `;
+        }).join('');
+
+        svgBody = `
+          <line x1="25" y1="126" x2="615" y2="126" stroke="#334155" stroke-width="3" stroke-dasharray="10 6" />
+          ${boxes}
+        `;
+      }
+
+      // ОТСЕК 5: Ядро управления (стек вызовов рекурсии + базовый случай)
+      else if (mod.id === 'm5') {
+        statusLabel = isFixed ? 'ЯДРО СТАБИЛЬНО — БАЗОВЫЙ СЛУЧАЙ РЕКУРСИИ АКТИВЕН' : (isMid ? `ВОССТАНОВЛЕНИЕ СТЕКА ФУНКЦИЙ (${pct}%)` : 'ПЕРЕПОЛНЕНИЕ СТЕКА — RecursionError');
+        const frames = ['f(4)', 'f(3)', 'f(2)', 'f(1)'];
+        const nodes = frames.map((fn, i) => {
+          const active = ratio >= (i + 1) / 5;
+          const x = 40 + i * 115;
+          const col = active ? '#22d3ee' : '#f43f5e';
+          return `
+            <rect x="${x}" y="46" width="84" height="58" rx="10" fill="#0f172a" stroke="${col}" stroke-width="1.8" />
+            <text x="${x + 42}" y="72" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="bold" font-family="monospace">${fn}</text>
+            <text x="${x + 42}" y="90" text-anchor="middle" fill="${col}" font-size="9" font-family="monospace">${active ? 'return ✓' : 'None / ∞'}</text>
+            ${i < 3 ? `<path d="M${x + 86} 75 L${x + 112} 75" stroke="${col}" stroke-width="2" stroke-dasharray="${active ? '0' : '4 3'}" />` : ''}
+          `;
+        }).join('');
+
+        svgBody = `
+          ${nodes}
+          <path d="M472 75 L506 75" stroke="${isFixed ? '#34d399' : '#f43f5e'}" stroke-width="2.5" />
+          <circle cx="556" cy="75" r="42" fill="#0f172a" stroke="${isFixed ? '#34d399' : '#f43f5e'}" stroke-width="2.5" stroke-dasharray="${isFixed ? '0' : '6 5'}" class="${isFixed ? 'svg-spin-slow' : ''}" />
+          <text x="556" y="72" text-anchor="middle" fill="${isFixed ? '#6ee7b7' : '#fda4af'}" font-size="10" font-weight="bold" font-family="monospace">${isFixed ? 'BASE' : 'STACK'}</text>
+          <text x="556" y="86" text-anchor="middle" fill="${isFixed ? '#6ee7b7' : '#fda4af'}" font-size="10" font-weight="bold" font-family="monospace">${isFixed ? 'CASE ✓' : 'OVERFLOW'}</text>
+        `;
+      }
+
+      // ФИНАЛ: Голограмма бортового ИИ «Питон-9»
+      else {
+        statusLabel = isFixed ? 'БОРТОВОЙ ИИ «ПИТОН-9» ОНЛАЙН — СТАНЦИЯ СПАСЕНА!' : 'ИИ В АВАРИЙНОМ РЕЖИМЕ — ТРЕБУЕТСЯ ПЕРЕЗАПУСК';
+        const bossIds = ['m1_boss', 'm2_boss', 'm3_boss', 'm4_boss', 'm5_boss'];
+        const conduits = bossIds.map((id, i) => {
+          const lit = visualizerPreviewMode || isTaskDone(id);
+          const y = 26 + i * 26;
+          return `
+            <line x1="40" y1="${y}" x2="255" y2="80" stroke="${lit ? '#34d399' : '#334155'}" stroke-width="${lit ? 2.2 : 1.2}" opacity="${lit ? 0.9 : 0.45}" />
+            <circle cx="40" cy="${y}" r="6" fill="${lit ? '#34d399' : '#475569'}" />
+            <line x1="600" y1="${y}" x2="385" y2="80" stroke="${lit ? '#22d3ee' : '#334155'}" stroke-width="${lit ? 2.2 : 1.2}" opacity="${lit ? 0.9 : 0.45}" />
+            <circle cx="600" cy="${y}" r="6" fill="${lit ? '#22d3ee' : '#475569'}" />
+          `;
+        }).join('');
+
+        svgBody = `
+          ${conduits}
+          <circle cx="320" cy="80" r="58" fill="#020617" stroke="${accentHex}" stroke-width="2.5" stroke-dasharray="14 8" class="${isFixed ? 'svg-spin-slow' : ''}" />
+          <circle cx="320" cy="80" r="42" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="8 8" class="${isFixed ? 'svg-spin-reverse' : ''}" opacity="${isFixed ? 0.95 : 0.35}" />
+          <circle cx="320" cy="80" r="24" fill="${accentHex}" opacity="${isFixed ? 0.3 : 0.12}" />
+          <text x="320" y="77" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="bold" font-family="monospace">AI-9</text>
+          <text x="320" y="92" text-anchor="middle" fill="${accentHex}" font-size="9" font-family="monospace">${isFixed ? 'ONLINE' : 'OFFLINE'}</text>
+        `;
+      }
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2 text-xs font-mono font-semibold text-slate-200">
+            <span class="w-2.5 h-2.5 rounded-full ${dotColor}"></span>
+            <span>${statusLabel}</span>
+          </div>
+          ${
+            realRatio < 1
+              ? `<button onclick="toggleVisualizerPreview()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                  visualizerPreviewMode
+                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                    : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300'
+                }">
+                  ${visualizerPreviewMode ? '↺ Вернуть текущий статус' : '▶ Предпросмотр починки'}
+                </button>`
+              : `<span class="text-[11px] font-mono text-emerald-400">СИСТЕМА 100%</span>`
+          }
+        </div>
+        <div class="rounded-xl bg-slate-950/90 border border-slate-800/80 p-2">
+          <svg viewBox="0 0 640 156" class="w-full h-auto max-h-40 block" role="img" aria-label="Визуализация состояния отсека">
+            ${svgBody}
+          </svg>
+        </div>
+      `;
     }
 
     function switchTab(tabName) {
