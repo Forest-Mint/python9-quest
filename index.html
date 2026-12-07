@@ -50,7 +50,7 @@
     .cell-glow {
       box-shadow: 0 0 14px rgba(52, 211, 153, 0.55), inset 0 0 8px rgba(52, 211, 153, 0.25);
     }
-    /* Слой звёздного неба позади интерфейса */
+    /* Слой звёздного неба позади интерфейса (сделан ярче и заметнее) */
     #starfield {
       position: fixed;
       inset: 0;
@@ -58,7 +58,7 @@
       height: 100%;
       pointer-events: none;
       z-index: 0;
-      opacity: 0.65;
+      opacity: 0.92;
     }
     #confetti-canvas {
       position: fixed;
@@ -121,11 +121,11 @@
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">
             Станция Питон-9
           </h1>
-          <p class="text-xs text-slate-400 mt-0.5">Python-квест • v1.1</p>
+          <p class="text-xs text-slate-400 mt-0.5">Python-квест • v1.3</p>
         </div>
       </button>
 
-      <!-- Индикаторы статуса: Pyodide, XP и кнопка на карту -->
+      <!-- Индикаторы статуса: Pyodide, XP, полноэкранный режим и кнопка на карту -->
       <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
         <!-- Статус движка Python (Pyodide) -->
         <div id="pyodide-badge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-300 border border-amber-500/30">
@@ -137,6 +137,13 @@
         <div class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
           ⚡ <span id="xp-display">0</span> XP
         </div>
+
+        <!-- Кнопка полноэкранного режима -->
+        <button id="btn-fullscreen" onclick="toggleFullscreen()" title="Во весь экран"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+          <span id="fs-icon">⛶</span>
+          <span id="fs-label" class="hidden sm:inline">Весь экран</span>
+        </button>
 
         <!-- Кнопка на карту (видна внутри модуля) -->
         <button id="btn-back-map" onclick="showMap()" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
@@ -253,19 +260,19 @@
       <!-- Интерактивный визуальный монитор состояния отсека -->
       <div id="mod-visualizer" class="rounded-2xl bg-slate-950/85 border border-slate-800 p-4 sm:p-5 overflow-hidden shadow-xl backdrop-blur-sm"></div>
 
-      <!-- Вкладки модуля: Теория | Лаборатория | Задания | Босс -->
-      <div class="flex gap-2 overflow-x-auto pb-1">
-        <button onclick="switchTab('theory')" id="tab-btn-theory" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition">
-          📖 1. Брифинг (Теория)
+      <!-- Вкладки модуля: сетка 2×2 на телефоне (без свайпов!) и в одну строку на ПК -->
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+        <button onclick="switchTab('theory')" id="tab-btn-theory" class="tab-btn px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-center transition">
+          📖 1. Брифинг
         </button>
-        <button onclick="switchTab('lab')" id="tab-btn-lab" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition">
-          🧪 2. Лаборатория Python
+        <button onclick="switchTab('lab')" id="tab-btn-lab" class="tab-btn px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-center transition">
+          🧪 2. Лаборатория
         </button>
-        <button onclick="switchTab('tasks')" id="tab-btn-tasks" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition">
-          🛠️ 3. Задания отсека
+        <button onclick="switchTab('tasks')" id="tab-btn-tasks" class="tab-btn px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-center transition">
+          🛠️ 3. Задания
         </button>
-        <button onclick="switchTab('boss')" id="tab-btn-boss" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition">
-          ⚡ 4. Контрольная точка
+        <button onclick="switchTab('boss')" id="tab-btn-boss" class="tab-btn px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-center transition">
+          ⚡ 4. Контрольная
         </button>
       </div>
 
@@ -1039,26 +1046,33 @@
     }
 
     // =========================================================================
-    // 2. ВИЗУАЛЬНЫЕ ЭФФЕКТЫ: ЗВЁЗДНОЕ НЕБО, TOAST И КОНФЕТТИ
+    // 2. ВИЗУАЛЬНЫЕ ЭФФЕКТЫ: ЗВЁЗДНОЕ НЕБО, ПОЛНЫЙ ЭКРАН, TOAST И КОНФЕТТИ
     // =========================================================================
     function initStarfield() {
       const canvas = document.getElementById('starfield');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       let stars = [];
+      const palette = ['186, 230, 253', '224, 242, 254', '199, 210, 254', '165, 243, 252', '254, 243, 199'];
 
       function resize() {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
-        const count = Math.min(110, Math.floor((canvas.width * canvas.height) / 14000));
-        stars = Array.from({ length: count }, () => ({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          r: Math.random() * 1.4 + 0.4,
-          alpha: Math.random() * 0.7 + 0.2,
-          speed: Math.random() * 0.015 + 0.005,
-          phase: Math.random() * Math.PI * 2
-        }));
+        // На мобильных минимум 95 звёзд, на ПК до 240 — небо заметно богаче и ярче
+        const count = Math.max(95, Math.min(240, Math.floor((canvas.width * canvas.height) / 5200)));
+        stars = Array.from({ length: count }, () => {
+          const isBright = Math.random() < 0.22;
+          return {
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: isBright ? Math.random() * 1.6 + 1.1 : Math.random() * 1.1 + 0.45,
+            alpha: isBright ? Math.random() * 0.35 + 0.65 : Math.random() * 0.5 + 0.3,
+            speed: Math.random() * 0.02 + 0.006,
+            phase: Math.random() * Math.PI * 2,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            glow: isBright
+          };
+        });
       }
 
       resize();
@@ -1069,8 +1083,15 @@
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         t += 1;
         for (const s of stars) {
-          const twinkle = 0.45 + 0.55 * Math.sin(t * s.speed + s.phase);
-          ctx.fillStyle = `rgba(186, 230, 253, ${s.alpha * twinkle})`;
+          const twinkle = 0.48 + 0.52 * Math.sin(t * s.speed + s.phase);
+          const a = s.alpha * twinkle;
+          if (s.glow) {
+            ctx.fillStyle = `rgba(${s.color}, ${a * 0.25})`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r * 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = `rgba(${s.color}, ${a})`;
           ctx.beginPath();
           ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
           ctx.fill();
@@ -1079,6 +1100,47 @@
       }
       draw();
     }
+
+    // Полноэкранный режим (Fullscreen API с поддержкой Safari/мобильных браузеров)
+    async function toggleFullscreen() {
+      const docEl = document.documentElement;
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+
+      try {
+        if (!isFs) {
+          if (docEl.requestFullscreen) {
+            await docEl.requestFullscreen();
+          } else if (docEl.webkitRequestFullscreen) {
+            await docEl.webkitRequestFullscreen();
+          } else {
+            showToast('Полноэкранный режим не поддерживается этим браузером', 'info');
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            await document.webkitExitFullscreen();
+          }
+        }
+      } catch (err) {
+        console.warn('Ошибка переключения полноэкранного режима:', err);
+        showToast('Не удалось переключить полноэкранный режим в этом окне', 'info');
+      }
+    }
+
+    function updateFullscreenButton() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const icon = document.getElementById('fs-icon');
+      const label = document.getElementById('fs-label');
+      const btn = document.getElementById('btn-fullscreen');
+      if (!btn || !icon || !label) return;
+      icon.textContent = isFs ? '✕' : '⛶';
+      label.textContent = isFs ? 'Выйти' : 'Весь экран';
+      btn.title = isFs ? 'Выйти из полноэкранного режима' : 'Во весь экран';
+    }
+
+    document.addEventListener('fullscreenchange', updateFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
 
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
@@ -1410,6 +1472,7 @@ finally:
       document.getElementById('view-module').classList.add('hidden');
       document.getElementById('btn-back-map').classList.add('hidden');
       renderModulesGrid();
+      window.scrollTo(0, 0);
     }
 
     function renderModulesGrid() {
@@ -1506,6 +1569,7 @@ finally:
 
       updateModuleProgressPill(mod);
       switchTab(tab);
+      window.scrollTo(0, 0);
     }
 
     function updateModuleProgressPill(mod) {
@@ -1752,7 +1816,7 @@ finally:
       `;
     }
 
-    function switchTab(tabName) {
+    function switchTab(tabName, scrollToTop = false) {
       const mod = COURSE_DATA.modules.find(m => m.id === appState.currentModuleId);
       if (!mod) return;
 
@@ -1767,8 +1831,8 @@ finally:
         if (!btn) return;
         const isHidden = (t === 'lab' && !mod.lab) || (t === 'tasks' && (!mod.tasks || mod.tasks.length === 0));
         const base = t === tabName
-          ? 'tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20'
-          : 'tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800';
+          ? 'tab-btn px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-center transition bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20'
+          : 'tab-btn px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-center transition bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800';
         btn.className = isHidden ? `${base} hidden` : base;
       });
 
@@ -1779,6 +1843,10 @@ finally:
       if (tabName === 'lab') renderLabTab(mod, container);
       if (tabName === 'tasks') renderTasksTab(mod, container);
       if (tabName === 'boss') renderBossTab(mod, container);
+
+      if (scrollToTop) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
 
     // --- ВКЛАДКА 1: ТЕОРИЯ ---
@@ -1802,7 +1870,7 @@ finally:
       const nextBtn = document.createElement('div');
       nextBtn.className = 'flex justify-end pt-2';
       nextBtn.innerHTML = `
-        <button onclick="switchTab('${nextTarget}')" class="px-5 py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white transition">
+        <button onclick="switchTab('${nextTarget}', true)" class="px-5 py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white transition">
           ${nextLabel}
         </button>
       `;
@@ -1866,7 +1934,7 @@ finally:
         </div>
 
         <div class="space-y-2">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between flex-wrap gap-1">
             <label for="lab-editor" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Редактор Python</label>
             <span class="text-[11px] text-slate-500">Tab — отступ • Ctrl+Enter — запуск • Код сохраняется автоматически</span>
           </div>
@@ -1880,7 +1948,7 @@ finally:
           <button onclick="executeLabCode()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-md shadow-emerald-500/20">
             ▶ Запустить Python
           </button>
-          <button onclick="switchTab('tasks')" class="ml-auto px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+          <button onclick="switchTab('tasks', true)" class="ml-auto px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
             К заданиям отсека →
           </button>
         </div>
@@ -2217,7 +2285,7 @@ finally:
       const newIdx = idx + dir;
       if (newIdx < 0 || newIdx >= order.length) return;
       [order[idx], order[newIdx]] = [order[newIdx], order[idx]];
-      switchTab(appState.currentTab);
+      switchTab(appState.currentTab, false);
     }
 
     function checkCodeOrder(taskId) {
@@ -2309,6 +2377,7 @@ finally:
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       initStarfield();
+      updateFullscreenButton();
       updateHeaderStats();
       showMap();
       initPyodide();
